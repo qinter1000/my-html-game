@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>塔羅召喚・命運三女神</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0a18;--fg:#efe6d0;--mute:#9a92ad;--gold:#d4a84a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:#0d0a18}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Serif TC","Songti TC",serif;min-height:100vh;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+header{text-align:center;padding:18px 0 4px}
+h1{font-size:22px;margin:0;letter-spacing:.35em;font-weight:900;color:var(--gold)}
+.sub{color:var(--mute);font-size:13px;margin-top:4px}
+#stage{position:relative;height:min(64vh,540px);margin:8px auto 0;max-width:520px;border-radius:14px;overflow:hidden;border:1px solid #3a2c5a;background:radial-gradient(circle at 50% 40%,#2a1850,#0d0a18 75%);touch-action:pan-y}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* 卡片輪移舞台 */
+#carousel{position:absolute;inset:0;overflow:hidden}
+.cslot{position:absolute;left:50%;top:49%;width:210px;height:330px;margin:-165px 0 0 -105px;perspective:900px;opacity:0;transition:transform .48s cubic-bezier(.22,1,.36,1),opacity .35s,filter .35s;cursor:pointer}
+.cslot.pos-center{transform:translateX(0) scale(1);opacity:1;z-index:4;filter:brightness(1)}
+.cslot.pos-left{transform:translateX(-178px) scale(.68);opacity:.48;z-index:2;filter:brightness(.72)}
+.cslot.pos-right{transform:translateX(178px) scale(.68);opacity:.48;z-index:2;filter:brightness(.72)}
+.cslot.pos-hide-l{transform:translateX(-320px) scale(.5);opacity:0;z-index:1;pointer-events:none}
+.cslot.pos-hide-r{transform:translateX(320px) scale(.5);opacity:0;z-index:1;pointer-events:none}
+.cslot.spawn{transform:translateX(0) scale(.4)!important;opacity:0!important}
+
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.3,.2,.2,1)}
+.cslot.show .flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;border:3px solid var(--gold);overflow:hidden}
+
+/* 卡背：呈現對應命運女神的專屬象徵花紋 */
+.back{background:repeating-linear-gradient(45deg,#2a1850 0 8px,#34205e 8px 16px);display:flex;align-items:center;justify-content:center;color:var(--gold)}
+.back svg.emblem-back{width:136px;height:136px;filter:drop-shadow(0 0 10px rgba(212,168,74,.45))}
+
+/* 卡面：在頂部與邊角融入對應命運女神的象徵花紋 */
+.front{transform:rotateY(180deg);background:linear-gradient(160deg,#f3e7c6,#e0cd9c);color:#2b2236;box-shadow:0 0 40px var(--cc);padding:9px;display:flex;flex-direction:column;align-items:center}
+.f-top{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;position:relative}
+.f-crest{width:18px;height:18px;color:#7a5822;flex-shrink:0}
+.f-crest svg{width:100%;height:100%;display:block}
+.f-wm{position:absolute;inset:0;pointer-events:none;opacity:.14;color:#6e4f1d;display:flex;align-items:center;justify-content:center}
+.f-wm svg{width:180px;height:180px}
+.rn{font-size:13px;letter-spacing:.28em;font-weight:900;position:relative;z-index:1}
+.art{width:100%;height:186px;border:2px solid #2b2236;border-radius:3px;margin:5px 0;overflow:hidden;position:relative;z-index:1}
+.art svg{width:100%;height:100%;display:block}
+.front.rev .art svg{transform:rotate(180deg)}
+.nm{font-size:20px;font-weight:900;letter-spacing:.25em;position:relative;z-index:1}
+.en{font-size:10px;letter-spacing:.15em;color:#6b5a3a;position:relative;z-index:1}
+.ds{font-size:11px;line-height:1.5;margin-top:5px;text-align:center;position:relative;z-index:1}
+.new{position:absolute;top:6px;right:6px;font-size:10px;background:#c0392b;color:#fff;padding:2px 6px;border-radius:8px;font-weight:900;z-index:2}
+
+/* 左右切換箭頭 */
+.nav-btn{position:absolute;top:49%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid rgba(212,168,74,.5);background:rgba(13,10,24,.75);color:var(--gold);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;opacity:0;pointer-events:none;transition:opacity .25s,transform .2s}
+.nav-btn.on{opacity:1;pointer-events:auto}
+.nav-btn:hover{background:rgba(42,24,80,.92);transform:translateY(-50%) scale(1.08)}
+#prev{left:8px}
+#next{right:8px}
+
+/* 底部花紋進度指示器與滑動提示 */
+#dots{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:6;opacity:0;pointer-events:none;transition:opacity .3s}
+#dots.on{opacity:1;pointer-events:auto}
+.dot-btn{width:28px;height:28px;padding:4px;border-radius:50%;border:1px solid rgba(212,168,74,.35);background:rgba(13,10,24,.78);color:var(--mute);cursor:pointer;position:relative;transition:all .25s;display:flex;align-items:center;justify-content:center}
+.dot-btn svg{width:100%;height:100%;display:block}
+.dot-btn.act{border-color:var(--gold);color:var(--gold);background:rgba(38,24,72,.95);transform:scale(1.15);box-shadow:0 0 12px rgba(212,168,74,.45)}
+.dot-btn .ndot{position:absolute;top:-2px;right:-2px;width:7px;height:7px;border-radius:50%;background:#c0392b;display:none}
+.dot-btn.hasnew .ndot{display:block}
+
+#hint{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute);background:rgba(13,10,24,.7);padding:2px 12px;border-radius:12px;letter-spacing:.12em;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:5}
+#hint.on{opacity:1}
+
+#go{display:block;margin:12px auto 0;font:900 18px "Noto Serif TC",serif;letter-spacing:.3em;padding:14px 44px;border-radius:40px;border:2px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;transition:background .2s}
+#go:hover:not(:disabled){background:rgba(212,168,74,.12)}
+#go:disabled{opacity:.35;cursor:default}
+#go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* 精簡合併圖鑑（22張大阿爾克那，不再佔用雙倍版面） */
+h2{font-size:15px;margin:24px auto 10px;padding:0 16px;font-weight:600;color:var(--mute);max-width:520px;display:flex;justify-content:space-between;align-items:center}
+h2 span{font-size:12px;font-weight:400;opacity:.8}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:520px;margin:0 auto;padding:0 16px 32px}
+@media (max-width:440px){#grid{grid-template-columns:repeat(4,1fr)}}
+.slot{aspect-ratio:3/4.3;border:1px solid #2c2444;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#3a3358;font-size:11px;padding:4px 2px;position:relative;text-align:center}
+.slot.on{border-color:var(--gold);background:#1a1430;color:var(--fg)}
+.slot .art{width:82%;height:auto;aspect-ratio:1;margin:0 0 3px;border-width:1px}
+.slot .cname{font-size:11px;font-weight:600;line-height:1.15;white-space:nowrap}
+.slot .tags{display:flex;gap:3px;margin-top:2px;font-size:9px;line-height:1}
+.slot .tg{padding:1px 4px;border-radius:4px;background:rgba(212,168,74,.16);color:var(--gold)}
+.slot .tg.rv{background:rgba(162,75,255,.22);color:#d7b5ff}
+.slot.only-rv .art svg{transform:rotate(180deg)}
+
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}#rst{display:block;margin:0 auto 48px;font:600 13px "Noto Serif TC",serif;letter-spacing:.2em;padding:8px 22px;border-radius:20px;border:1px solid #5a4a7a;background:transparent;color:var(--mute);cursor:pointer}#rst.ask{border-color:#c0392b;color:#ff8a7a}#rst:focus-visible{outline:2px solid #fff;outline-offset:3px}#rst[hidden]{display:none}#rst{border-color:var(--gold);color:var(--gold);animation:pl 2s infinite alternate}@keyframes pl{from{box-shadow:0 0 0 rgba(212,168,74,0)}to{box-shadow:0 0 18px rgba(212,168,74,.5)}}
+#sum{position:fixed;inset:0;background:rgba(5,3,12,.88);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}.sp{background:#150f26;border:1px solid var(--gold);border-radius:14px;max-width:420px;width:100%;max-height:88vh;overflow:auto;padding:22px}.sp h3{margin:0;text-align:center;color:var(--gold);letter-spacing:.3em;font-size:20px}.sp .ti{text-align:center;font-size:26px;font-weight:900;margin:8px 0 14px;letter-spacing:.2em}.sp .row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:7px 0;border-bottom:1px solid #2c2444}.sp .row b{text-align:right}.sp p{font-size:13px;line-height:1.9;color:#d8d0e8;margin:14px 0 0}.sp .bt{display:flex;gap:10px;margin-top:18px}.sp button{flex:1;font:inherit;font-weight:600;font-size:14px;padding:11px 6px;border-radius:22px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}.sp button.warn{background:#c0392b;border-color:#c0392b;color:#fff}.sp button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.flip,.cslot{transition-duration:.01s}}
+
+.slot{transition:transform .15s,border-color .15s}.slot.on{cursor:pointer}.slot.on:hover{border-color:#fff;transform:translateY(-2px)}.slot.on:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#zoom{position:fixed;inset:0;background:rgba(5,3,12,.9);display:flex;align-items:center;justify-content:center;z-index:12;padding:16px;animation:zin .2s}
+@keyframes zin{from{opacity:0}to{opacity:1}}
+.zbox{display:flex;flex-direction:column;align-items:center;gap:12px}
+.zwrap{position:relative;filter:drop-shadow(0 0 24px var(--zc,#d4a84a))}
+.zf{position:absolute!important;inset:auto!important;left:0;top:0;width:210px;height:330px;transform-origin:0 0}
+.ztabs{display:flex;gap:10px}.ztabs button{font:600 13px "Noto Serif TC",serif;padding:7px 18px;border-radius:18px;border:1px solid #5a4a7a;background:transparent;color:var(--mute);cursor:pointer}.ztabs button.act{border-color:var(--gold);color:var(--gold);background:rgba(212,168,74,.12)}.ztabs button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.zh{font-size:11px;color:var(--mute);letter-spacing:.15em}
+.sub .flav{color:var(--gold);opacity:.85;font-size:12px;letter-spacing:.12em}
+</style></head><body><canvas id="bg"></canvas>
+<header><h1>塔羅召喚</h1><div class="sub" id="cnt"></div></header>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="carousel">
+    <div class="cslot pos-hide-l" id="cs0"><div class="flip"><div class="face back" id="bk0"></div><div class="face front" id="fr0"></div></div></div>
+    <div class="cslot pos-hide-r" id="cs1"><div class="flip"><div class="face back" id="bk1"></div><div class="face front" id="fr1"></div></div></div>
+    <div class="cslot pos-hide-r" id="cs2"><div class="flip"><div class="face back" id="bk2"></div><div class="face front" id="fr2"></div></div></div>
+  </div>
+  <button class="nav-btn" id="prev" aria-label="上一張">‹</button>
+  <button class="nav-btn" id="next" aria-label="下一張">›</button>
+  <div id="dots">
+    <button class="dot-btn" data-idx="0" aria-label="第一張"><span class="ndot"></span></button>
+    <button class="dot-btn" data-idx="1" aria-label="第二張"><span class="ndot"></span></button>
+    <button class="dot-btn" data-idx="2" aria-label="第三張"><span class="ndot"></span></button>
+  </div>
+  <div id="hint">左右滑動或點擊兩側卡片切換</div>
+</div>
+<button id="go">三女神召喚</button>
+<h2>牌庫<span>正逆位合併收錄</span></h2><div id="grid"></div><button id="rst" hidden>圖鑑完成・查看總結</button>
+<script>
+const ln=(a,b,c,d)=>`<path d="M${a} ${b}L${c} ${d}"/>`;
+const lm=(x,y,l,a)=>ln(x,y,+(x+l*Math.cos(a*Math.PI/180)).toFixed(1),+(y+l*Math.sin(a*Math.PI/180)).toFixed(1));
+const S=(x,y,a,b,c,d)=>`<circle cx="${x}" cy="${y-8}" r="7" fill="#f6ecd2"/>`+ln(x,y,x,y+26)+lm(x,y+5,17,a)+lm(x,y+5,17,b)+lm(x,y+26,22,c)+lm(x,y+26,22,d);
+const N='stroke="none"';
+const T=[
+['0','愚者','The Fool','#8fd16a','#bfe4f5','踏出第一步，才看得見懸崖以外。',`<path d="M0 82H56V100H0z" fill="#c9a66b" ${N}/><circle cx="80" cy="16" r="8" fill="#f5c542" ${N}/>`+S(44,40,105,-50,100,62)+`<path d="M54 33L70 20"/><circle cx="73" cy="18" r="5" fill="#8a5a2b"/><ellipse cx="22" cy="75" rx="7" ry="4" fill="#fff"/><circle cx="29" cy="70" r="3" fill="#fff"/>`,'leaf'],
+['I','魔術師','The Magician','#ffb347','#f7e3a1','手中已有一切，只差一次施展。',S(50,42,70,-60,98,82)+`<path d="M58 36L67 24" stroke="#d4a017" stroke-width="3"/><text x="50" y="16" text-anchor="middle" font-size="16" fill="#c0392b" ${N}>∞</text><path d="M8 76H34M12 76V96M30 76V96"/><circle cx="20" cy="72" r="3" fill="#d4a017"/>`,'spark'],
+['II','女祭司','High Priestess','#6ea8ff','#c9d3f2','答案在沉默之中。',`<rect x="12" y="14" width="9" height="78" fill="#2b2236"/><rect x="79" y="14" width="9" height="78" fill="#fff"/>`+S(50,46,95,85,100,80)+`<circle cx="50" cy="22" r="6" fill="#fff" ${N}/><circle cx="53" cy="21" r="5" fill="#c9d3f2" ${N}/><rect x="56" y="52" width="8" height="12" fill="#fff"/>`,'ripple'],
+['VI','戀人','The Lovers','#ff6f91','#f9d3dc','選擇，就是另一種告白。',S(28,48,100,-20,100,80)+S(72,48,200,80,100,80)+`<path d="M50 30C40 18 44 10 50 16C56 10 60 18 50 30z" fill="#e0455f" ${N}/><path d="M42 8q8-7 16 0" stroke="#d4a017"/>`,'heart'],
+['VII','戰車','The Chariot','#5b8cff','#d9e0f7','意志是韁繩，勝利是方向。',S(50,32,140,95,80,100)+`<rect x="26" y="58" width="48" height="20" fill="#d4a017"/><circle cx="36" cy="82" r="7" fill="#fff"/><circle cx="64" cy="82" r="7" fill="#fff"/><path d="M30 14H70L66 8H34z" fill="#3a5bd4" ${N}/><path d="M50 40L8 54"/>`,'warp'],
+['VIII','正義','Justice','#e8e8ff','#f4efd8','天秤不偏，劍不遲疑。',S(50,42,175,-85,100,80)+`<path d="M53 30V3M47 26H59" stroke-width="3"/><path d="M33 48V36M20 36H46M20 36l-4 10h8zM46 36l-4 10h8z"/>`,'slash'],
+['XII','倒吊人','The Hanged Man','#38d6c4','#cfeee9','換個角度，世界就改變了。',`<path d="M16 12H84M50 12V18"/><g transform="rotate(180 50 55)">`+S(50,44,60,120,100,130)+`</g><circle cx="50" cy="75" r="10" stroke="#d4a017"/>`,'rise'],
+['XIII','死神','Death','#a24bff','#d8d0c2','結束，是下一個開始。',`<path d="M0 82H100V100H0z" fill="#8a7a5a" ${N}/><circle cx="84" cy="74" r="9" fill="#e8a33d" ${N}/>`+S(48,46,120,-60,100,75)+`<path d="M41 38l7-16 7 16z" fill="#2b2236"/><path d="M32 94L58 16M58 16q14-2 22 10" stroke-width="3"/>`,'ash'],
+['XVII','星星','The Star','#ffe27a','#b9c8f5','最暗的夜，星光最亮。',`<polygon points="50,4 55,16 68,16 58,24 62,36 50,28 38,36 42,24 32,16 45,16" fill="#f5c542" ${N}/><circle cx="12" cy="20" r="3" fill="#f5c542" ${N}/><circle cx="88" cy="24" r="3" fill="#f5c542" ${N}/><ellipse cx="50" cy="92" rx="34" ry="6" fill="#6aa5e8" ${N}/>`+S(50,46,110,70,95,125)+`<circle cx="44" cy="68" r="4" fill="#c9784a"/><circle cx="56" cy="68" r="4" fill="#c9784a"/>`,'meteor'],
+['XVIII','月亮','The Moon','#bcc8ff','#aab6e8','恐懼只是影子，路在月下延伸。',`<circle cx="50" cy="22" r="15" fill="#f5e6a8" ${N}/><circle cx="56" cy="18" r="13" fill="#aab6e8" ${N}/><rect x="6" y="40" width="14" height="46" fill="#6c72a8"/><rect x="80" y="40" width="14" height="46" fill="#6c72a8"/><path d="M26 92l4-10 4 10zM66 92l4-10 4 10z" fill="#eee"/><g transform="translate(50 62) scale(.7) translate(-50 -62)">`+S(50,62,100,80,100,80)+`</g>`,'moon'],
+['XIX','太陽','The Sun','#ffc233','#fbe7a0','所有的陰影，都在此刻退場。',`<circle cx="50" cy="20" r="11" fill="#f5c542" stroke="#e8a33d"/><circle cx="50" cy="20" r="18" stroke="#f5c542" stroke-width="4" stroke-dasharray="3 5"/><path d="M12 98V70M88 98V70"/><circle cx="12" cy="68" r="6" fill="#f5c542"/><circle cx="88" cy="68" r="6" fill="#f5c542"/>`+S(50,50,-140,-40,100,80),'sun'],
+['XXI','世界','The World','#4be08a','#d8f0d0','圓滿，是下一輪旅程的起點。',`<ellipse cx="50" cy="52" rx="32" ry="42" stroke="#3f8f4f" stroke-width="5" stroke-dasharray="6 3"/><circle cx="10" cy="10" r="4" fill="#e0455f" ${N}/><circle cx="90" cy="10" r="4" fill="#e0455f" ${N}/><circle cx="10" cy="92" r="4" fill="#e0455f" ${N}/><circle cx="90" cy="92" r="4" fill="#e0455f" ${N}/>`+S(50,44,-20,200,70,115)+`<path d="M38 52q12 10 24 0" stroke="#e0455f"/>`,'wreath'],
+['III','皇后','The Empress','#ff9ecb','#f3d8e6','豐盛，從懂得愛開始。',S(50,44,150,30,100,80)+`<path d='M42 26l4-8 4 6 4-6 4 8z' fill='#d4a017'/><path d='M16 96V66M12 70l4-4 4 4M84 96V66M80 70l4-4 4 4'/><circle cx='80' cy='18' r='6' fill='#ffe27a' ${N}/>`,'bloom'],
+['IV','皇帝','The Emperor','#ff7a3d','#f6d9c4','秩序不是枷鎖，而是地基。',`<rect x='30' y='16' width='40' height='48' fill='#e8b27a' ${N}/>`+S(50,40,110,-80,5,25)+`<path d='M53 30V4M20 82H80'/><circle cx='53' cy='4' r='3' fill='#d4a017'/><circle cx='43' cy='62' r='4' fill='#d4a017'/><path d='M44 26l3-7 3 5 3-5 3 7z' fill='#d4a017'/>`,'quake'],
+['V','教皇','The Hierophant','#cfa8ff','#e4d7f2','傳承之中，藏著前行的智慧。',S(46,42,150,-70,100,80)+`<path d='M52 94V6M46 10H58M48 18H56M44 26H60'/><path d='M40 28L46 14L52 28z' fill='#d4a017'/><circle cx='20' cy='80' r='4' fill='#f6ecd2'/><path d='M20 84v8l-6 4M20 92l8 4'/><circle cx='84' cy='80' r='4' fill='#f6ecd2'/><path d='M84 84v8l-6 4M84 92l8 4'/>`,'beam'],
+['IX','隱者','The Hermit','#ffd27a','#c7d4e2','獨行之人，最懂光的方向。',`<path d='M0 84H100V100H0z' fill='#9fb0c4' ${N}/>`+S(50,38,-130,75,100,80)+`<path d='M43 34L50 18L57 34z' fill='#8a8aa0'/><path d='M56 96V54'/><rect x='34' y='30' width='9' height='11' fill='#ffd27a'/><path d='M38 30v-4'/><circle cx='38' cy='35' r='2' fill='#fff' ${N}/>`,'firefly'],
+['X','命運之輪','Wheel of Fortune','#ffcc44','#f4dca8','輪子轉動，機會正在到來。',`<circle cx='50' cy='58' r='30'/><circle cx='50' cy='58' r='8'/><path d='M50 28V88M20 58H80M29 37L71 79M71 37L29 79'/><g transform='translate(50 29) scale(.4) translate(-50 -88)'>`+S(50,40,110,70,100,80)+`</g><circle cx='12' cy='12' r='4' fill='#fff' ${N}/><circle cx='88' cy='12' r='4' fill='#fff' ${N}/>`,'wheel'],
+['XI','力量','Strength','#ff9b33','#f7e1b0','真正的力量，是溫柔的堅定。',S(32,40,110,20,100,80)+`<text x='32' y='14' text-anchor='middle' font-size='14' fill='#c0392b' ${N}>∞</text><ellipse cx='76' cy='88' rx='16' ry='6' fill='#e8a33d'/><circle cx='68' cy='66' r='13' fill='#e8a33d'/><circle cx='68' cy='66' r='7' fill='#f5c542'/><path d='M65 65h.1M71 65h.1' stroke-width='3'/>`,'roar'],
+['XIV','節制','Temperance','#5fb7ff','#d6e8f5','兩杯之間，自有平衡的流動。',`<path d='M44 40Q26 20 24 6Q40 14 46 36M56 40Q74 20 76 6Q60 14 54 36'/>`+S(50,40,165,50,100,80)+`<circle cx='50' cy='28' r='9' stroke='#d4a017'/><path d='M26 48h12l-2 10h-8zM62 56h12l-2 10h-8z' fill='#d4a017'/><path d='M36 52Q50 36 66 58' stroke='#6aa5e8' stroke-width='2'/><path d='M8 92q10-6 20 0t20 0t20 0t20 0' stroke='#6aa5e8'/>`,'flow'],
+['XV','惡魔','The Devil','#e0283c','#d9b8b8','鎖鏈，是你自己扣上的。',S(50,38,60,120,70,110)+`<path d='M43 24l-5-10M57 24l5-10M44 42L22 26L28 50M56 42L78 26L72 50'/><circle cx='26' cy='80' r='3.5' fill='#f6ecd2'/><path d='M26 84v8M26 88l-5 4M26 88l5 4'/><circle cx='74' cy='80' r='3.5' fill='#f6ecd2'/><path d='M74 84v8M74 88l-5 4M74 88l5 4'/><path d='M30 80Q40 72 46 64M70 80Q60 72 54 64' stroke-dasharray='2 3'/>`,'chain'],
+['XVI','高塔','The Tower','#ffe14a','#c9c4d8','崩塌之後，才有真實的地基。',`<path d='M38 96V36H62V96z' fill='#b9a690'/><path d='M34 36H66L62 26H38z' fill='#d4a017'/><rect x='46' y='52' width='8' height='8' fill='#ffb347' ${N}/><path d='M74 2L62 26L70 26L58 46' stroke='#e8a000' stroke-width='3'/><g transform='translate(22 40) rotate(30) scale(.5) translate(-22 -40)'>`+S(22,40,-60,-120,60,120)+`</g><g transform='translate(80 60) rotate(-40) scale(.5) translate(-80 -60)'>`+S(80,60,-60,-120,60,120)+`</g>`,'tower'],
+['XX','審判','Judgement','#ffe9a8','#e8e4f7','號角響起，是時候回應自己了。',`<path d='M44 20Q30 8 24 24M56 20Q70 8 76 24'/><path d='M56 24L76 14L80 20L60 28z' fill='#d4a017'/><g transform='translate(50 22) scale(.5) translate(-50 -66)'>`+S(50,40,150,-45,100,80)+`</g>`+S(20,50,-120,-60,100,80)+S(50,50,-110,-70,100,80)+S(80,50,-120,-60,100,80)+`<path d='M8 96H92'/>`,'judge']
+].map((a,i)=>({i,no:a[0]=='0'?0:[...a[0]].reduce((s,ch,j,ar)=>{const m={I:1,V:5,X:10},v=m[ch],nx=m[ar[j+1]]||0;return s+(v<nx?-v:v)},0),r:a[0],n:a[1],e:a[2],c:a[3],bg:a[4],d:a[5],f:a[7],s:`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${a[4]}" ${N}/><g fill="none" stroke="#2b2236" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${a[5+1]}</g></svg>`}));
+const RQ=['別把魯莽，當成無畏的勇氣。','工具齊全，卻忘了為何而開始。','過度沉默，只會讓心事發酵。','猶豫不決，本身就是一種拒絕。','失去了方向，跑得越快越迷惘。','執著於對錯，反而失了公平。','畫地自限的等待，只是在消耗。','不肯放手，就迎不來新的黎明。','抬頭看星，也別忘了腳下的路。','別在迷霧裡，自己嚇唬自己。','陽光暫時被遮蔽，但從未消失。','差最後一步，別在終點前停下。','給予過度，也是一種失衡。','權力握得太緊，只剩下孤獨。','盲從的信仰，不如自己的疑問。','躲進孤獨，不等於找到答案。','逆風之時，別怪輪子無情。','怒吼不是強大，自信才是。','過與不及，都會讓水溢出。','看見枷鎖的那一刻，就已鬆動。','拖延的崩塌，只是更晚的巨響。','不肯回頭看，就聽不見召喚。'];
+
+/* 三女神專屬象徵花紋（SVG） */
+const MOTIFS=[
+  `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="27" stroke-opacity=".4" stroke-dasharray="3 4"/>
+    <path d="M32 6V58"/>
+    <polygon points="32,14 42,32 32,50 22,32" fill="currentColor" fill-opacity=".14"/>
+    <path d="M12 22C20 12 44 12 52 24C58 34 44 48 32 42C20 36 10 44 16 52"/>
+    <circle cx="32" cy="32" r="3" fill="currentColor"/>
+  </svg>`,
+  `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="26"/>
+    <circle cx="32" cy="32" r="18" stroke-opacity=".45" stroke-dasharray="2 4"/>
+    <path d="M10 32H54M32 10V54"/>
+    <path d="M18 27V37M25 29V35M39 29V35M46 27V37"/>
+    <polygon points="32,22 38,32 32,42 26,32" fill="currentColor" fill-opacity=".18"/>
+  </svg>`,
+  `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="27" stroke-opacity=".4" stroke-dasharray="3 4"/>
+    <path d="M10 32H25M39 32H54" stroke-dasharray="2 3"/>
+    <path d="M21 14L43 45M43 14L21 45"/>
+    <circle cx="19" cy="48" r="5.5"/>
+    <circle cx="45" cy="48" r="5.5"/>
+    <circle cx="32" cy="29.5" r="2.2" fill="currentColor"/>
+  </svg>`
+];
+
+[0,1,2].forEach(i=>{
+  document.getElementById('bk'+i).innerHTML=`<div class="emblem-back">${MOTIFS[i]}</div>`.replace('<div class="emblem-back"><svg','<svg class="emblem-back"').replace('</svg></div>','</svg>');
+  const db=document.querySelector(`.dot-btn[data-idx="${i}"]`);
+  db.insertAdjacentHTML('afterbegin',MOTIFS[i]);
+});
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W,H,dpr;function rs(){dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',rs);rs();
+
+let own={},miss=0,ord=[],draws=0;
+try{
+  own=JSON.parse(localStorage.getItem('tz')||'{}');
+  miss=+localStorage.getItem('tzm')||0;
+  ord=JSON.parse(localStorage.getItem('tzo')||'[]');
+  draws=+localStorage.getItem('tzd')||Math.ceil(Object.values(own).reduce((a,b)=>a+b,0)/3);
+}catch(e){}
+function save(){try{localStorage.setItem('tz',JSON.stringify(own));localStorage.setItem('tzm',miss);localStorage.setItem('tzo',JSON.stringify(ord));localStorage.setItem('tzd',draws)}catch(e){}}
+
+// 判斷單張牌（不論正逆）是否已解鎖
+const hasCard=i=>!!(own[i]||own[i+'r']);
+const collectedCount=()=>T.filter(k=>hasCard(k.i)).length;
+
+function showCard(i){
+  const k=T.find(x=>x.i===i),up=own[i]||0,rv=own[i+'r']||0;let r=up?0:1;
+  const o=document.createElement('div');o.id='zoom';document.body.appendChild(o);
+  const s=Math.min(1.7,(innerWidth-40)/210,(innerHeight-170)/330),m=MOTIFS[1];
+  const close=()=>{o.remove();removeEventListener('keydown',esc)},esc=e=>{if(e.key=='Escape')close()};
+  addEventListener('keydown',esc);
+  function draw(){
+    o.innerHTML=`<div class="zbox"><div class="zwrap" style="width:${210*s}px;height:${330*s}px;--zc:${k.c}"><div class="face front zf${r?' rev':''}" style="--cc:${k.c};transform:scale(${s})"><div class="f-wm">${m}</div><div class="f-top"><span class="f-crest">${m}</span><span class="rn">${k.r}${r?'　逆位':''}</span><span class="f-crest">${m}</span></div><div class="art">${k.s}</div><div class="nm">${k.n}</div><div class="en">${k.e}</div><div class="ds">${r?RQ[k.i]:k.d}</div></div></div><div class="ztabs">${up?`<button data-r="0" class="${r?'':'act'}">正位 ×${up}</button>`:''}${rv?`<button data-r="1" class="${r?'act':''}">逆位 ×${rv}</button>`:''}</div><div class="zh">點擊空白處或按 Esc 關閉</div></div>`;
+    o.querySelectorAll('.ztabs button').forEach(b=>b.onclick=e=>{e.stopPropagation();r=+b.dataset.r;draw()});
+  }
+  o.onclick=e=>{if(!e.target.closest('.zwrap,.ztabs'))close()};
+  draw();
+}
+function grid(){
+  const g=document.getElementById('grid');g.innerHTML='';
+  const TS=[...T].sort((a,b)=>a.no-b.no);
+  TS.forEach(k=>{
+    const upCnt=own[k.i]||0,rvCnt=own[k.i+'r']||0,tot=upCnt+rvCnt;
+    const s=document.createElement('div');
+    s.className='slot'+(tot?' on':'')+(tot&&!upCnt?' only-rv':'');
+    if(tot){
+      const tags=(upCnt?`<span class="tg">正${upCnt}</span>`:'')+(rvCnt?`<span class="tg rv">逆${rvCnt}</span>`:'');
+      s.innerHTML=`<div class="art">${k.s}</div><div class="cname">${k.n}</div><div class="tags">${tags}</div>`;
+    }else{
+      s.innerHTML=`<div style="font-size:10px;opacity:.55;margin-bottom:2px">${k.r}</div><div>？</div>`;
+    }
+    if(tot){s.tabIndex=0;s.setAttribute('role','button');s.setAttribute('aria-label',k.n+' 放大檢視');s.onclick=()=>showCard(k.i);s.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();showCard(k.i)}}}
+    g.appendChild(s);
+  });
+  const n=collectedCount(),totCards=T.length;
+  document.getElementById('rst').hidden=n<totCards;
+  const cards=Object.values(own).reduce((a,b)=>a+b,0);
+  const flav=n>=totCards?'命運之網已完整織成':n>=totCards-3?'只差最後幾縷絲線，便可織成完整的命運':n>=Math.ceil(totCards/2)?'三女神的絲線已漸漸交織成形':n>=1?'命運的絲線開始彼此纏繞':'三位女神正等待為你紡出第一縷絲線';
+  document.getElementById('cnt').innerHTML=`牌庫 ${n} / ${totCards}　累計召喚 ${draws} 次（共 ${cards} 張）<br><span class="flav">${flav}</span>`;
+}
+grid();
+
+const R=Math.random,rr=(a,b)=>a+R()*(b-a);
+let P=[],cur=null,run=false,ac=null,rev=false;
+let hand=[],activeIdx=0,fxStart=0,hasHand=false;
+
+function add(o){P.push(Object.assign({life:1,x:W/2,y:H/2,vx:0,vy:0,r:3,a:0,va:0},o))}
+function step(fn,dead){for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx;p.y+=p.vy;p.a+=p.va;p.life-=p.d||.01;if(p.life<=0||(dead&&dead(p)))P.splice(i,1);else fn(p)}}
+const HD=[],mix=(a,b,k)=>{const f=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=f(a),y=f(b);return`rgb(${x.map((v,i)=>Math.round(v+(y[i]-v)*k)).join()})`};
+const FX={
+leaf(t,c){for(let i=0;i<4;i++)add({x:rev?W+10:-10,y:rr(0,H),vx:rr(6,13)*(rev?-1:1),vy:rr(-1,2),r:rr(4,9),d:.012,a:rr(0,6),va:.15,h:rr(60,140)});
+step(p=>{ctx.save();ctx.translate(p.x,p.y+Math.sin(p.x/30)*14);ctx.rotate(p.a);ctx.fillStyle=`hsl(${p.h},60%,55%)`;ctx.globalAlpha=Math.min(1,p.life*2);ctx.beginPath();ctx.ellipse(0,0,p.r,p.r/2.2,0,0,7);ctx.fill();ctx.restore()})},
+spark(t,c){const d=rev?-1:1,T=1.26,A=W*.45,Rr=Math.min(W,H)*.46;let x,y;if(t<T){const s=d*t*5,k=1+Math.sin(s)**2;x=W/2+A*Math.cos(s)/k;y=H/2+A*Math.sin(s)*Math.cos(s)/k*1.2}else{const u=t-T,e3=v=>1-Math.pow(1-Math.min(1,v),3),q=e3(u/.4),rd=A+(Rr-A)*e3(u/.3);if(!P.ex){P.ex=1;for(let i=0;i<30;i++){const aa=rr(0,6.28),sp=rr(2,8);add({x:W/2+A,y:H/2,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,r:rr(2,5),d:.03,h:rr(30,60)})}}for(let j=1;j<4;j++){const a=d*(u*1.6+j*q*Math.PI/2),hx=W/2+Math.cos(a)*rd,hy=H/2+Math.sin(a)*rd;add({x:hx,y:hy,vx:rr(-1,1),vy:rr(-1,1),r:rr(2,5),d:.025,h:rr(30,60)});HD.push([hx,hy])}const a=d*u*1.6;x=W/2+Math.cos(a)*rd;y=H/2+Math.sin(a)*rd}
+for(let i=0;i<5;i++)add({x,y,vx:rr(-1.5,1.5),vy:rr(-1.5,1.5),r:rr(2,6),d:.02,h:rr(30,60)});
+ctx.globalCompositeOperation='lighter';step(p=>{ctx.fillStyle=`hsla(${p.h},100%,65%,${p.life})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,7);ctx.fill()});ctx.globalCompositeOperation='source-over';
+ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();HD.forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill()});HD.length=0},
+ripple(t,c){if(R()<.12)add({x:rr(W*.15,W*.85),y:rr(H*.2,H*.85),r:rev?160:2,d:.012});for(let i=0;i<2;i++)add({x:rr(0,W),y:rev?-5:H+5,vy:rr(.5,1.5)*(rev?1:-1),r:rr(1,3),d:.006,m:1});
+step(p=>{if(p.m){ctx.fillStyle='#dfe8ff';ctx.globalAlpha=p.life;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1;return}p.r+=rev?-2.4:2.4;ctx.strokeStyle=c;ctx.globalAlpha=p.life;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r),0,7);ctx.stroke();ctx.globalAlpha=1})},
+heart(t,c){for(let i=0;i<2;i++)add({x:rr(0,W),y:rev?-10:H+10,vx:rr(-.5,.5),vy:rr(1.5,4)*(rev?1:-1),r:rr(12,30),d:.006});
+step(p=>{ctx.fillStyle=c;ctx.globalAlpha=Math.min(1,p.life*1.5)*.85;ctx.font=p.r+'px serif';ctx.textAlign='center';ctx.fillText('♥︎',p.x+Math.sin(p.y/30)*12,p.y);ctx.globalAlpha=1})},
+warp(t,c){for(let i=0;i<10;i++)add({a:rr(0,6.28),rad:rev?Math.max(W,H)*.7:30,vr:rr(6,16)*(rev?-1:1),d:.02,l:rr(30,90)});
+step(p=>{p.rad+=p.vr;if(p.rad<4)p.life=0;const x=W/2+Math.cos(p.a)*p.rad,y=H/2+Math.sin(p.a)*p.rad;ctx.strokeStyle=R()<.3?'#fff':c;ctx.globalAlpha=p.life;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.cos(p.a)*p.l*(rev?-1:1),y-Math.sin(p.a)*p.l*(rev?-1:1));ctx.stroke();ctx.globalAlpha=1})},
+slash(t,c){const cy=Math.floor(t/2.5),tc=t%2.5;[.05,.3,.55].forEach((v,i)=>{if(tc>=v&&!P['s'+cy+i]){P['s'+cy+i]=1;add({a:(rr(-.8,.8)+(i%2?2.4:.7))*(rev?-1:1),L:Math.max(W,H),d:.035,sl:1})}});
+step(p=>{if(p.sp){ctx.fillStyle='#fff';ctx.globalAlpha=p.life;ctx.fillRect(p.x,p.y,3,3);ctx.globalAlpha=1;return}const dx=Math.cos(p.a)*p.L,dy=Math.sin(p.a)*p.L;ctx.strokeStyle='#fff';ctx.shadowColor=c;ctx.shadowBlur=20;ctx.globalAlpha=p.life;ctx.lineWidth=2+p.life*10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.x-dx,p.y-dy);ctx.lineTo(p.x+dx,p.y+dy);ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;if(p.life>.9)for(let k=0;k<4;k++)add({vx:rr(-7,7),vy:rr(-7,7),d:.03,sp:1})})},
+rise(t,c){for(let i=0;i<5;i++)add({x:rr(0,W),y:rev?-50:H+10,vy:rr(5,12)*(rev?1:-1),r:rr(10,40),d:.015});
+step(p=>{ctx.strokeStyle=c;ctx.globalAlpha=p.life*.8;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y+p.r);ctx.stroke();ctx.globalAlpha=1})},
+ash(t,c){if(rev&&(P.k===undefined||t-P.k>.4)){P.k=t;add({r:20,d:.007,rw:1})}for(let i=0;i<(rev?18:8);i++)add({a:rr(0,6.28),rad:rev?10:Math.max(W,H)*.7,r:rr(1.5,4)*(rev?1.6:1),d:.01});for(let i=0;i<(rev?6:2);i++)add({x:rr(0,W),y:rev?H+5:-5,vy:rr(1,3)*(rev?-1:1),r:rr(1,3),d:.006,g:1});
+step(p=>{if(p.rw){p.r+=3;ctx.save();ctx.shadowBlur=24;ctx.shadowColor=c;ctx.strokeStyle=c;ctx.globalAlpha=p.life*.8;ctx.lineWidth=2+6*p.life;ctx.beginPath();ctx.arc(W/2,H/2,p.r,0,7);ctx.stroke();ctx.restore();return}if(p.g){ctx.fillStyle='#bbb';ctx.globalAlpha=p.life;ctx.fillRect(p.x+Math.sin(p.y/20)*6,p.y,p.r,p.r);ctx.globalAlpha=1;return}p.rad*=rev?1.035:.965;p.a+=rev?-.05:.05;p.x=W/2+Math.cos(p.a)*p.rad;p.y=H/2+Math.sin(p.a)*p.rad*.8;ctx.fillStyle=p.rad<80?'#fff':c;ctx.globalAlpha=Math.min(1,p.life*2);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1},p=>p.rad<6||p.rad>Math.max(W,H)*.8)},
+meteor(t,c){if(R()<.4)add({x:rev?rr(-W*.2,W*.7):rr(W*.3,W*1.2),y:rev?rr(H*.6,H+20):rr(-20,H*.4),vx:rr(9,15)*(rev?1:-1),vy:rr(7,12)*(rev?-1:1),d:.018});add({x:rr(0,W),y:rr(0,H),r:rr(1,3),d:.03,tw:1});
+step(p=>{if(p.tw){ctx.fillStyle='#fff';ctx.globalAlpha=p.life;ctx.fillRect(p.x,p.y,p.r,p.r);ctx.globalAlpha=1;return}ctx.strokeStyle=c;ctx.shadowColor=c;ctx.shadowBlur=12;ctx.lineWidth=3;ctx.globalAlpha=p.life;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*7,p.y-p.vy*7);ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1})},
+moon(t,c){if(P.k===undefined||t-P.k>.45){P.k=t;add({r:rev?Math.min(W,H)*.55:24,d:.0075})}
+const m=Math.min(W,H)*.55,g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,m);g.addColorStop(0,'rgba(200,210,255,.1)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ctx.save();ctx.shadowBlur=22;ctx.lineCap='round';
+step(p=>{p.r+=rev?-2.2:2.2;const r=Math.max(0,p.r);ctx.shadowColor=c;ctx.strokeStyle='#e8edff';ctx.globalAlpha=Math.min(1,p.life*2)*.9;ctx.lineWidth=1.5+3*p.life;ctx.beginPath();ctx.arc(W/2,H/2,r,0,7);ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=1;ctx.beginPath();ctx.arc(W/2,H/2,r*1.08,0,7);ctx.stroke()});
+ctx.restore();ctx.globalAlpha=1},
+bloom(t,c){if(R()<.5)add({x:rr(0,W),y:rr(0,H),r:rev?18:1,vy:rev?1.2:0,d:.012,fl:1,h:rr(320,360)});
+step(p=>{p.r+=rev?-.35:.45;const r=Math.max(0,Math.min(18,p.r));ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=rev?'hsl(30,30%,50%)':`hsl(${p.h},85%,72%)`;for(let k=0;k<5;k++){ctx.rotate(1.2566);ctx.beginPath();ctx.ellipse(r*.7,0,r*.7,r*.4,0,0,7);ctx.fill()}ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(0,0,r*.3,0,7);ctx.fill();ctx.restore()})},
+quake(t,c){if(P.k===undefined||t-P.k>.35){P.k=t;add({r:rev?Math.max(W,H)*.6:20,d:.008})}if(R()<.4)add({x:rr(0,W),y:rev?H+5:-5,vy:rr(3,7)*(rev?-1:1),r:rr(3,8),d:.012,rk:1});
+step(p=>{if(p.rk){ctx.fillStyle='#b99a6a';ctx.globalAlpha=p.life;ctx.fillRect(p.x,p.y,p.r,p.r*.7);ctx.globalAlpha=1;return}p.r+=rev?-3:3;const r=Math.max(0,p.r);ctx.save();ctx.translate(W/2,H/2);ctx.rotate(.785);ctx.strokeStyle=c;ctx.shadowColor=c;ctx.shadowBlur=14;ctx.globalAlpha=Math.min(1,p.life*2)*.9;ctx.lineWidth=2+5*p.life;ctx.strokeRect(-r,-r,r*2,r*2);ctx.restore()})},
+beam(t,c){if(R()<.35)add({x:rr(0,W),w:rr(10,50),d:.03,bm:1});if(R()<.2)add({x:rr(0,W),y:rev?-10:H+10,vy:rr(1,3)*(rev?1:-1),d:.008,cr:1});
+step(p=>{if(p.cr){ctx.strokeStyle=c;ctx.globalAlpha=p.life;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y-7);ctx.lineTo(p.x,p.y+7);ctx.moveTo(p.x-5,p.y-2);ctx.lineTo(p.x+5,p.y-2);ctx.stroke();ctx.globalAlpha=1;return}const g=ctx.createLinearGradient(0,rev?H:0,0,rev?0:H);g.addColorStop(0,c);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.globalAlpha=Math.sin(Math.min(1,p.life)*3.14)*.5;ctx.fillRect(p.x-p.w/2,0,p.w,H);ctx.globalAlpha=1})},
+firefly(t,c){for(let i=0;i<2;i++){const a=rr(0,6.28);add(rev?{x:W/2+Math.cos(a)*W*.55,y:H/2+Math.sin(a)*H*.55,r:rr(1.5,3.5),d:.008}:{x:W/2+rr(-40,40),y:H/2+rr(-40,40),vx:rr(-2,2),vy:rr(-2,2),r:rr(1.5,3.5),d:.008})}
+const g=ctx.createRadialGradient(W/2,H*.7,0,W/2,H*.7,120+20*Math.sin(t*3));g.addColorStop(0,'rgba(255,210,122,.08)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ctx.globalCompositeOperation='lighter';step(p=>{if(rev){p.vx=(W/2-p.x)*.02+rr(-.6,.6);p.vy=(H/2-p.y)*.02+rr(-.6,.6)}else{p.vx+=rr(-.15,.15);p.vy+=rr(-.15,.15);p.vx*=.98;p.vy*=.98}ctx.fillStyle=`rgba(255,${200+R()*40|0},120,${(.4+.6*Math.abs(Math.sin(p.life*30+p.x)))*Math.min(1,p.life*2)})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r*2.2,0,7);ctx.fill()});ctx.globalCompositeOperation='source-over'},
+wheel(t,c){const m=Math.min(W,H)*.4,s=(rev?-1:1)*t*1.2;ctx.save();ctx.translate(W/2,H/2);ctx.rotate(s);ctx.strokeStyle=c;ctx.shadowColor=c;ctx.shadowBlur=14;ctx.lineWidth=3;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(0,0,m,0,7);ctx.stroke();ctx.fillStyle='#fff';for(let k=0;k<8;k++){ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(m*.15,0);ctx.lineTo(m,0);ctx.stroke();ctx.beginPath();ctx.arc(m*1.08,0,5,0,7);ctx.fill()}ctx.restore();ctx.globalAlpha=1},
+roar(t,c){if(P.k===undefined||t-P.k>.4){P.k=t;add({r:rev?Math.max(W,H)*.55:30,d:.0075,a:rr(0,6.28)})}
+step(p=>{p.r+=rev?-3:3;const r=Math.max(0,p.r);ctx.save();ctx.translate(W/2,H/2);ctx.rotate(p.a);ctx.strokeStyle=c;ctx.shadowColor=c;ctx.shadowBlur=16;ctx.lineCap='round';ctx.globalAlpha=Math.min(1,p.life*2);ctx.lineWidth=3+8*p.life;for(let k=0;k<6;k++){ctx.beginPath();ctx.arc(0,0,r,k*1.047,k*1.047+.55);ctx.stroke()}ctx.restore()})},
+flow(t,c){const s=(rev?-1:1)*t;ctx.save();ctx.lineWidth=3;ctx.shadowBlur=14;ctx.shadowColor=c;[0,1,2].forEach(k=>{ctx.strokeStyle=k==1?'#ffe27a':c;ctx.globalAlpha=.8;ctx.beginPath();for(let x=0;x<=W;x+=6){const y=H*(.35+.15*k)+Math.sin(x/45-s*4+k*1.3)*(26+10*k);x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()});ctx.restore();
+add({x:rev?W+5:-5,y:rr(H*.3,H*.7),vx:rr(4,8)*(rev?-1:1),vy:rr(-1,1),r:rr(1.5,3.5),d:.012});step(p=>{ctx.fillStyle='#bfe6ff';ctx.globalAlpha=p.life;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1})},
+chain(t,c){ctx.save();ctx.strokeStyle=c;ctx.shadowColor=c;ctx.shadowBlur=8;ctx.lineWidth=2;ctx.globalAlpha=.8;for(let k=0;k<5;k++){const x0=W*(k+.5)/5;for(let j=0;j<14;j++){const y=rev?H-j*H/14:j*H/14,x=x0+Math.sin(t*2+k+j*.25)*18*j/14;ctx.beginPath();if(j%2)ctx.ellipse(x,y,3,6,0,0,7);else ctx.ellipse(x,y,6,3,0,0,7);ctx.stroke()}}ctx.restore();
+for(let i=0;i<3;i++)add({x:rr(0,W),y:rev?-5:H+5,vx:rr(-.5,.5),vy:rr(1.5,4)*(rev?1:-1),r:rr(2,5),d:.01});ctx.globalCompositeOperation='lighter';step(p=>{ctx.fillStyle='rgba(255,70,50,'+p.life+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,7);ctx.fill()});ctx.globalCompositeOperation='source-over'},
+tower(t,c){if(R()<.12){const pts=[];let x=rr(W*.2,W*.8),y=0;while(y<H){pts.push([x,rev?H-y:y]);y+=rr(20,50);x+=rr(-35,35)}pts.push([x,rev?0:H]);add({pts,d:.08});ctx.fillStyle='rgba(255,250,200,.18)';ctx.fillRect(0,0,W,H)}
+if(R()<.5)add({x:rr(0,W),y:rev?H+5:-5,vy:rr(3,7)*(rev?-1:1),r:rr(4,10),d:.01,rk:1,va:.1});
+step(p=>{if(p.rk){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle='#8a7a68';ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillRect(-p.r/2,-p.r/3,p.r,p.r*.66);ctx.restore();return}ctx.strokeStyle='rgba(255,255,220,'+p.life+')';ctx.shadowColor=c;ctx.shadowBlur=18;ctx.lineWidth=2+p.life*3;ctx.beginPath();p.pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.shadowBlur=0})},
+judge(t,c){if(P.k===undefined||t-P.k>.35){P.k=t;add({r:rev?Math.max(W,H)*.9:20,d:.007})}for(let i=0;i<2;i++)add({x:rr(W*.1,W*.9),y:rev?-5:H+5,vy:rr(1,3)*(rev?1:-1),r:rr(2,4),d:.008,so:1});
+step(p=>{if(p.so){ctx.fillStyle='rgba(255,255,240,'+p.life*.8+')';ctx.shadowColor=c;ctx.shadowBlur=10;ctx.beginPath();ctx.ellipse(p.x,p.y,p.r,p.r*2,0,0,7);ctx.fill();ctx.shadowBlur=0;return}p.r+=rev?-3.2:3.2;ctx.strokeStyle=c;ctx.shadowColor=c;ctx.shadowBlur=16;ctx.globalAlpha=Math.min(1,p.life*2)*.8;ctx.lineWidth=2+4*p.life;ctx.beginPath();ctx.arc(W/2,0,Math.max(0,p.r),0,3.1416);ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1})},
+sun(t,c){ctx.save();ctx.translate(W/2,H/2);ctx.rotate(t*.8*(rev?-1:1));ctx.globalCompositeOperation='lighter';const L=Math.min(1,t*2)*Math.max(W,H);for(let k=0;k<14;k++){ctx.rotate(Math.PI/7);const g=ctx.createLinearGradient(0,0,L,0);g.addColorStop(0,rev?'rgba(255,200,0,0)':c);g.addColorStop(1,rev?c:'rgba(255,200,0,0)');ctx.fillStyle=g;ctx.globalAlpha=.3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(L,-22);ctx.lineTo(L,22);ctx.fill()}ctx.restore();
+for(let i=0;i<3;i++){add(rev?{x:rr(0,W),y:-5,vx:rr(-.5,.5),vy:rr(3,6.5),r:rr(2,5),d:.008}:{x:rr(0,W),y:H+5,vx:rr(-.5,.5),vy:-rr(2,5),r:rr(2,5),d:.01})}
+ctx.globalCompositeOperation='lighter';step(p=>{ctx.fillStyle='#ffd966';ctx.globalAlpha=p.life;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()});ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1},
+wreath(t,c){const n=Math.min(90,Math.floor((rev?t:t%3)*70));if(n<(P.n||0))P.n=0;for(let i=P.n||0;i<n;i++)add({a:-1.57+(rev?-i:i)/90*6.283,rad:Math.min(W,H)*.46,d:rev?1e-6:.004,h:i*4});P.n=n;
+step(p=>{ctx.save();const rd=p.rad;ctx.translate(W/2+Math.cos(p.a)*rd,H/2+Math.sin(p.a)*rd);ctx.rotate(p.a+2.17);ctx.fillStyle=`hsl(${p.h},70%,60%)`;ctx.globalAlpha=Math.min(1,p.life*3);ctx.beginPath();ctx.ellipse(0,0,10,4,0,0,7);ctx.fill();ctx.restore()})}
+};
+
+function sfx(k,ph){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
+if(ph==0){o.type='sine';o.frequency.setValueAtTime(110,n);o.frequency.exponentialRampToValueAtTime(800,n+0.8);g.gain.setValueAtTime(.001,n);g.gain.linearRampToValueAtTime(.12,n+0.7);g.gain.linearRampToValueAtTime(0,n+0.85);o.start(n);o.stop(n+0.9)}
+else{o.type=['sawtooth','square','triangle','sine'][k.i%4];const f=196*Math.pow(2,k.i/12);o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*2,n+.35);g.gain.setValueAtTime(.16,n);g.gain.exponentialRampToValueAtTime(.001,n+1.3);o.start(n);o.stop(n+1.4)}}catch(e){}}
+
+const btn=document.getElementById('go'),st=document.getElementById('stage');
+const dotsEl=document.getElementById('dots'),hintEl=document.getElementById('hint');
+const prevBtn=document.getElementById('prev'),nextBtn=document.getElementById('next');
+const slots=[0,1,2].map(i=>document.getElementById('cs'+i));
+const dotBtns=[...document.querySelectorAll('.dot-btn')];
+
+let t0,phase,shown,raf,done;
+
+function mandala(cx,cy,R,t,col,al,k){k=k*k*(3-2*k);R*=k;if(R<5)return;const c=ctx;c.save();c.translate(cx,cy);c.strokeStyle=col;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=8;c.globalAlpha=al;
+const vis=(x,y)=>phase>=1?Math.max(0,Math.min(1,Math.max(Math.abs(x)-118,Math.abs(y)-178)/16)):1;const ring=(r,w)=>{c.lineWidth=w||1.2;c.beginPath();c.arc(0,0,r,0,7);c.stroke()};
+ring(R);ring(R*.97,.6);ring(R*.74);ring(R*.5);ring(R*.47,.6);
+c.save();c.rotate(t*.15);c.lineWidth=1;for(let i=0;i<120;i++){c.rotate(Math.PI/60);c.beginPath();c.moveTo(R*.97,0);c.lineTo(R*(i%10?.935:.9),0);c.stroke()}c.restore();
+c.font=`${Math.max(10,R*.09)}px serif`;c.textAlign='center';c.textBaseline='middle';
+c.save();c.rotate(-t*.2);for(let i=0;i<12;i++){const a=i*Math.PI/6,aa=a-t*.2;c.globalAlpha=al*vis(Math.cos(aa)*R*.86,Math.sin(aa)*R*.86);c.fillText(String.fromCharCode(0x2648+i,0xFE0E),Math.cos(a)*R*.86,Math.sin(a)*R*.86)}c.restore();
+const pl='☉☽☿♀♂♃♄♅♆♇✦✧';
+c.save();c.rotate(t*.25);for(let i=0;i<12;i++){const a=i*Math.PI/6+.26,aa=a+t*.25;c.globalAlpha=al*vis(Math.cos(aa)*R*.62,Math.sin(aa)*R*.62);c.fillText(pl[i]+'︎',Math.cos(a)*R*.62,Math.sin(a)*R*.62)}c.restore();c.globalAlpha=al;
+c.save();c.rotate(t*.1);c.lineWidth=1.2;[0,1].forEach(o=>{c.beginPath();for(let i=0;i<3;i++){const a=o*Math.PI/3+i*Math.PI*2/3-1.57;c.lineTo(Math.cos(a)*R*.72,Math.sin(a)*R*.72)}c.closePath();c.stroke()});c.rotate(-t*.22);c.beginPath();for(let i=0;i<=8;i++){const a=i*3*Math.PI/4-1.57;c.lineTo(Math.cos(a)*R*.46,Math.sin(a)*R*.46)}c.stroke();c.restore();
+c.lineWidth=.8;for(let i=0;i<6;i++){const a=i*Math.PI/3;c.beginPath();c.arc(Math.cos(a)*R*.16,Math.sin(a)*R*.16,R*.16,0,7);c.stroke()}ring(R*.16,.8);
+c.save();c.rotate(t*.05);for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.beginPath();c.moveTo(R*.5,0);c.lineTo(R*.74,0);c.stroke()}c.restore();
+c.fillStyle='#fff';for(let i=0;i<3;i++){const a=t*.8+i*2.09;c.beginPath();c.arc(Math.cos(a)*R*.74,Math.sin(a)*R*.74,3,0,7);c.fill()}c.restore()}
+
+function burst(u){if(u>1.1)return;const k=u/1.1,r=30+(rev?1-k:k)*Math.max(W,H)*.75;ctx.save();ctx.translate(W/2,H/2);ctx.globalAlpha=rev?.3+.7*k:1-k;ctx.strokeStyle=cur.c;ctx.fillStyle='#fff';ctx.shadowColor=cur.c;ctx.shadowBlur=12;ctx.lineWidth=2;
+for(let i=0;i<24;i++){const a=i*Math.PI/12+u;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke()}
+ctx.font='20px serif';ctx.textAlign='center';ctx.textBaseline='middle';for(let i=0;i<12;i++){const a=i*Math.PI/6-u*1.5*(rev?-1:1);ctx.fillText(String.fromCharCode(0x2648+i,0xFE0E),Math.cos(a)*r*.8,Math.sin(a)*r*.8)}
+ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.stroke();ctx.beginPath();ctx.arc(0,0,r*.9,0,7);ctx.stroke();ctx.restore()}
+
+function circle(t){const k=t/0.8,r=60+k*50;ctx.save();ctx.translate(W/2,H/2);ctx.strokeStyle='#e8c872';ctx.shadowColor='#e8c872';ctx.shadowBlur=10;ctx.globalAlpha=.4+.6*k;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.stroke();ctx.beginPath();ctx.arc(0,0,r*.7,0,7);ctx.stroke();ctx.save();ctx.rotate(t*3.5);for(let i=0;i<12;i++){ctx.rotate(Math.PI/6);ctx.beginPath();ctx.moveTo(r*.7,0);ctx.lineTo(r,0);ctx.stroke()}ctx.restore();ctx.rotate(-t*2.5);ctx.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*4/5-1.57;ctx.lineTo(Math.cos(a)*r*.7,Math.sin(a)*r*.7)}ctx.closePath();ctx.stroke();ctx.restore();st.style.transform=`translate(${rr(-1,1)*k*4}px,${rr(-1,1)*k*4}px)`}
+
+function updateCarouselUI(){
+  slots.forEach((el,i)=>{
+    el.classList.remove('pos-center','pos-left','pos-right','pos-hide-l','pos-hide-r','spawn');
+    const diff=i-activeIdx;
+    if(diff===0) el.classList.add('pos-center');
+    else if(diff===-1) el.classList.add('pos-left');
+    else if(diff===1) el.classList.add('pos-right');
+    else if(diff<-1) el.classList.add('pos-hide-l');
+    else el.classList.add('pos-hide-r');
+  });
+  dotBtns.forEach((db,i)=>{
+    db.classList.toggle('act',i===activeIdx);
+    if(hand[i]) db.classList.toggle('hasnew',hand[i].isNew);
+  });
+  prevBtn.classList.toggle('on',hasHand && activeIdx>0);
+  nextBtn.classList.toggle('on',hasHand && activeIdx<2);
+}
+
+function selectCard(idx,playEffect=true){
+  if(!hasHand || idx<0 || idx>2 || idx===activeIdx) return;
+  activeIdx=idx;
+  const item=hand[activeIdx];
+  cur=item.card;
+  rev=item.rev;
+  updateCarouselUI();
+
+  if(!item.flipped){
+    item.flipped=true;
+    setTimeout(()=>slots[activeIdx].classList.add('show'),120);
+  }
+  if(playEffect){
+    P=[];
+    fxStart=performance.now();
+    sfx(cur,1);
+    ctx.fillStyle=cur.c;
+    ctx.globalAlpha=.32;
+    ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=1;
+  }
+}
+
+function loop(ts){
+  const t=(ts-t0)/1000;
+  ctx.globalCompositeOperation='destination-out';
+  ctx.fillStyle=t<0.8?'rgba(0,0,0,.35)':'rgba(0,0,0,.3)';
+  ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='source-over';
+  ctx.globalAlpha=1;
+
+  if(t<0.8){
+    mandala(W/2,H/2,Math.min(W,H)*.46,t,'#e8c872',.9,1);
+    circle(t);
+  }else{
+    if(phase==0){
+      phase=1;
+      st.style.transform='';
+      sfx(cur,1);
+      ctx.fillStyle=cur.c;
+      ctx.globalAlpha=.5;
+      ctx.fillRect(0,0,W,H);
+      ctx.globalAlpha=1;
+      fxStart=ts;
+      updateCarouselUI();
+      dotsEl.classList.add('on');
+      hintEl.classList.add('on');
+    }
+    const ft=(ts-fxStart)/1000;
+    const mk=Math.min(1,ft/1.4),sm=mk*mk*(3-2*mk);
+    mandala(W/2,H/2,Math.min(W,H)*.46,rev?2.2-t:t,mix('#e8c872',cur.c,sm),.9-.2*sm,1);
+    burst(ft);
+    FX[cur.f](ft,cur.c);
+    ctx.globalAlpha=1;
+  }
+  if(t>1.35 && !shown){
+    shown=1;
+    hand[0].flipped=true;
+    slots[0].classList.add('show');
+  }
+  if(t>2.2 && !done){
+    done=1;
+    run=false;
+    btn.disabled=false;
+    btn.textContent='再次召喚';
+  }
+  raf=requestAnimationFrame(loop);
+}
+
+let iraf;
+function idle(ts){
+  const t=ts/1000;
+  ctx.clearRect(0,0,W,H);
+  mandala(W/2,H/2,Math.min(W,H)*.46,t,'#e8c872',.6+.15*Math.sin(t*1.5),1);
+  iraf=requestAnimationFrame(idle);
+}
+function startIdle(){
+  cancelAnimationFrame(raf);cancelAnimationFrame(iraf);
+  phase=0;run=false;hasHand=false;st.style.transform='';
+  dotsEl.classList.remove('on');hintEl.classList.remove('on');
+  prevBtn.classList.remove('on');nextBtn.classList.remove('on');
+  slots.forEach((s,i)=>{s.className='cslot '+(i===0?'pos-hide-l':'pos-hide-r')});
+  btn.disabled=false;btn.textContent='三女神召喚';
+  iraf=requestAnimationFrame(idle);
+}
+
+btn.onclick=()=>{
+  if(run)return;
+  cancelAnimationFrame(iraf);
+  run=true;btn.disabled=true;hasHand=false;
+  dotsEl.classList.remove('on');hintEl.classList.remove('on');
+  prevBtn.classList.remove('on');nextBtn.classList.remove('on');
+  slots.forEach(s=>{s.className='cslot spawn'});
+  P=[];shown=0;phase=0;ctx.clearRect(0,0,W,H);
+
+  // 一次抽取 3 張不重複（牌種＋正逆位）組合
+  const all=[];T.forEach(k=>{all.push([k,0],[k,1])});
+  const picked=[],usedKeys=new Set();
+  // 未收錄的卡片（以牌種計算，不再區分正逆位）
+  const uncollected=all.filter(e=>!hasCard(e[0].i));
+  const needGuarantee=(miss>=1 && uncollected.length>0);
+
+  for(let idx=0;idx<3;idx++){
+    let pool;
+    if(idx===0 && needGuarantee){
+      pool=uncollected;
+    }else{
+      pool=all.filter(e=>!usedKeys.has(e[0].i+(e[1]?'r':'')));
+    }
+    const pk=pool[Math.floor(R()*pool.length)];
+    const key=pk[0].i+(pk[1]?'r':'');
+    usedKeys.add(key);
+    // 只要該牌種尚未收錄（不論正逆）即視為 NEW
+    const isNew=!hasCard(pk[0].i) && !picked.some(x=>x.card.i===pk[0].i);
+    picked.push({card:pk[0],rev:!!pk[1],key,isNew,flipped:false});
+  }
+
+  draws++;
+  const anyNew=picked.some(x=>x.isNew);
+  miss=anyNew?0:miss+1;
+
+  picked.forEach((item,idx)=>{
+    own[item.key]=(own[item.key]||0)+1;
+    if(item.isNew) ord.push([item.key,draws]);
+    const fr=document.getElementById('fr'+idx);
+    fr.className='face front'+(item.rev?' rev':'');
+    fr.style.setProperty('--cc',item.card.c);
+    fr.innerHTML=(item.isNew?'<span class="new">NEW</span>':'')+
+      `<div class="f-wm">${MOTIFS[idx]}</div>`+
+      `<div class="f-top"><span class="f-crest">${MOTIFS[idx]}</span><span class="rn">${item.card.r}${item.rev?'　逆位':''}</span><span class="f-crest">${MOTIFS[idx]}</span></div>`+
+      `<div class="art">${item.card.s}</div>`+
+      `<div class="nm">${item.card.n}</div>`+
+      `<div class="en">${item.card.e}</div>`+
+      `<div class="ds">${item.rev?RQ[item.card.i]:item.card.d}</div>`;
+  });
+  save();
+
+  hand=picked;
+  activeIdx=0;
+  cur=hand[0].card;
+  rev=hand[0].rev;
+  hasHand=true;
+
+  setTimeout(grid,1800);
+  sfx(cur,0);done=0;cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
+};
+
+slots.forEach((el,i)=>{
+  el.onclick=()=>{
+    if(!hasHand || run) return;
+    if(i!==activeIdx) selectCard(i,true);
+  };
+});
+dotBtns.forEach(db=>{
+  db.onclick=()=>{
+    if(!hasHand || run) return;
+    selectCard(+db.dataset.idx,true);
+  };
+});
+prevBtn.onclick=()=>{if(hasHand && !run) selectCard(activeIdx-1,true)};
+nextBtn.onclick=()=>{if(hasHand && !run) selectCard(activeIdx+1,true)};
+
+let startX=0,dragging=false;
+st.addEventListener('pointerdown',e=>{
+  if(!hasHand || run || e.target.closest('button')) return;
+  startX=e.clientX;dragging=true;
+});
+st.addEventListener('pointerup',e=>{
+  if(!dragging) return;
+  dragging=false;
+  const dx=e.clientX-startX;
+  if(Math.abs(dx)>36){
+    if(dx<0 && activeIdx<2) selectCard(activeIdx+1,true);
+    else if(dx>0 && activeIdx>0) selectCard(activeIdx-1,true);
+  }
+});
+st.addEventListener('pointercancel',()=>{dragging=false});
+
+addEventListener('keydown',e=>{
+  if(!hasHand || run || document.getElementById('sum')) return;
+  if(e.key==='ArrowLeft' && activeIdx>0) selectCard(activeIdx-1,true);
+  if(e.key==='ArrowRight' && activeIdx<2) selectCard(activeIdx+1,true);
+});
+
+const bg=document.getElementById('bg'),bx=bg.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;let BW,BH,CL=[],RG=[];
+function sd(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function bgInit(){const d=devicePixelRatio||1;BW=innerWidth;BH=innerHeight;bg.width=BW*d;bg.height=BH*d;bx.setTransform(d,0,0,d,0,0);CL=[];RG=[];const sw=BW/2-290;if(sw<60)return;const r=sd(7);
+[0,1].forEach(s=>{const x0=s?BW/2+290:0;for(let c=0;c<4;c++){let x=x0+r()*sw,y=BH*(c*.25+.04+r()*.1);const cl=[],n=5+Math.floor(r()*3);for(let i=0;i<n;i++){cl.push([Math.min(x0+sw-6,Math.max(x0+6,x)),y,1+r()*1.8]);x+=(r()-.5)*sw*.7;y+=20+r()*45}CL.push(cl)}
+if(sw>=130)RG.push({x:x0+sw/2,y:BH*(s?.7:.3),R:Math.min(sw*.42,130),d:s?-1:1})})}
+function bgDraw(ts){const t=ts/1000;bx.clearRect(0,0,BW,BH);
+CL.forEach(cl=>{bx.strokeStyle='rgba(212,168,74,.3)';bx.lineWidth=1;bx.beginPath();cl.forEach((p,i)=>i?bx.lineTo(p[0],p[1]):bx.moveTo(p[0],p[1]));bx.stroke();cl.forEach(p=>{const a=.5+.5*Math.sin(t*1.5+p[0]);bx.fillStyle=`rgba(255,240,200,${.35+.5*a})`;bx.beginPath();bx.arc(p[0],p[1],p[2],0,7);bx.fill()})});
+RG.forEach(g=>{bx.save();bx.translate(g.x,g.y);bx.strokeStyle='rgba(212,168,74,.35)';bx.fillStyle='rgba(212,168,74,.55)';bx.lineWidth=1;[1,.82,.6].forEach(k=>{bx.beginPath();bx.arc(0,0,g.R*k,0,7);bx.stroke()});
+bx.save();bx.rotate(t*.05*g.d);for(let i=0;i<72;i++){bx.rotate(Math.PI/36);bx.beginPath();bx.moveTo(g.R,0);bx.lineTo(g.R-(i%6?4:9),0);bx.stroke()}bx.restore();
+bx.font='16px serif';bx.textAlign='center';bx.textBaseline='middle';bx.save();bx.rotate(-t*.08*g.d);for(let i=0;i<12;i++){const a=i*Math.PI/6;bx.fillText(String.fromCharCode(0x2648+i,0xFE0E),Math.cos(a)*g.R*.91,Math.sin(a)*g.R*.91)}bx.restore();
+bx.rotate(t*.1*g.d);[0,1].forEach(o=>{bx.beginPath();for(let i=0;i<3;i++){const a=o*Math.PI/3+i*Math.PI*2/3-1.57;bx.lineTo(Math.cos(a)*g.R*.6,Math.sin(a)*g.R*.6)}bx.closePath();bx.stroke()});bx.beginPath();bx.arc(0,0,g.R*.12,0,7);bx.stroke();bx.beginPath();bx.arc(0,0,2.5,0,7);bx.fill();bx.restore()})}
+function bgLoop(ts){bgDraw(ts);requestAnimationFrame(bgLoop)}
+addEventListener('resize',()=>{bgInit();if(RM)bgDraw(0)});bgInit();if(RM)bgDraw(0);else requestAnimationFrame(bgLoop);
+
+function showSum(){
+  const ks=Object.keys(own),tot=ks.reduce((a,k)=>a+own[k],0);
+  const up=ks.filter(k=>!k.endsWith('r')).reduce((a,k)=>a+own[k],0),rv=tot-up;
+  // 合併每張牌（正＋逆）的總獲得次數
+  const cardTotals=T.map(k=>({card:k,cnt:(own[k.i]||0)+(own[k.i+'r']||0)}));
+  const mx=Math.max(...cardTotals.map(x=>x.cnt)),mn=Math.min(...cardTotals.map(x=>x.cnt));
+  const tops=cardTotals.filter(x=>x.cnt===mx),low=cardTotals.filter(x=>x.cnt===mn).length;
+  const ti=draws<=10?'天選之人':draws<=14?'星運眷顧':draws<=19?'平穩旅人':'漫長求道者';
+  const last=ord.length?ord[ord.length-1]:null;
+  const nm=k=>T[parseInt(k)].n+(k.endsWith('r')?'（逆位）':'（正位）');
+
+  let h=`<h3>圖鑑完成</h3><div class="ti">${ti}</div><div class="row"><span>三女神召喚次數</span><b>${draws} 次（共 ${tot} 張）</b></div><div class="row"><span>平均每次獲得新牌</span><b>${(T.length/Math.max(1,draws)).toFixed(2)} 張</b></div><div class="row"><span>正位 / 逆位</span><b>${up} / ${rv}</b></div><div class="row"><span>最常抽到</span><b>${tops.slice(0,3).map(x=>x.card.n).join('、')}${tops.length>3?' 等':''}　×${mx}</b></div><div class="row"><span>只抽到 ${mn} 次的牌</span><b>${low} 張</b></div>`;
+  if(last)h+=`<div class="row"><span>最後補齊</span><b>${nm(last[0])}（第 ${last[1]} 次召喚）</b></div>`;
+  h+=`<p>${rv>up?'逆位比正位更常找上你，你似乎和顛倒的世界特別有緣。':rv<up?'正位佔了多數，命運大多以平順的樣貌向你走來。':'正位與逆位勢均力敵，你走的是一條平衡的路。'}${draws<=14?'三女神很快便為你織就了完整的命運圖譜。':'你經歷了較多次召喚才集齊整副牌，每一次重逢，都是命運的再次提醒。'}確認重置後，所有紀錄會清空，重新開始新的旅程。</p><div class="bt"><button id="sk">先保留</button><button id="sc" class="warn">確認重置圖鑑</button></div>`;
+  const o=document.createElement('div');o.id='sum';o.innerHTML=`<div class="sp">${h}</div>`;document.body.appendChild(o);
+  o.onclick=e=>{if(e.target==o)o.remove()};o.querySelector('#sk').onclick=()=>o.remove();o.querySelector('#sc').onclick=()=>{own={};miss=0;ord=[];draws=0;save();grid();o.remove();P=[];startIdle()};
+}
+const rst=document.getElementById('rst');rst.onclick=showSum;startIdle();
+</script></body></html>
