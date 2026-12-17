@@ -11,6 +11,9 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Serif TC","
 header{text-align:center;padding:18px 0 4px}
 h1{font-size:22px;margin:0;letter-spacing:.35em;font-weight:900;color:var(--gold)}
 .sub{color:var(--mute);font-size:13px;margin-top:4px}
+#bgmBtn{margin-top:6px;font:600 12px "Noto Serif TC",serif;padding:4px 12px;border-radius:14px;border:1px solid rgba(212,168,74,.45);background:rgba(21,15,38,.7);color:var(--gold);cursor:pointer;transition:background .2s}
+#bgmBtn:hover{background:rgba(42,24,80,.9)}
+#bgmBtn.off{border-color:#5a4a7a;color:var(--mute)}
 #stage{position:relative;height:min(64vh,540px);margin:8px auto 0;max-width:520px;border-radius:14px;overflow:hidden;border:1px solid #3a2c5a;background:radial-gradient(circle at 50% 40%,#2a1850,#0d0a18 75%);touch-action:pan-y}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
@@ -46,7 +49,10 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .nm{font-size:20px;font-weight:900;letter-spacing:.25em;position:relative;z-index:1}
 .en{font-size:10px;letter-spacing:.15em;color:#6b5a3a;position:relative;z-index:1}
 .ds{font-size:11px;line-height:1.5;margin-top:5px;text-align:center;position:relative;z-index:1}
-.new{position:absolute;top:6px;right:6px;font-size:10px;background:#c0392b;color:#fff;padding:2px 6px;border-radius:8px;font-weight:900;z-index:2}
+.rev-tag,.new{position:absolute;top:6px;font-size:10px;line-height:1.2;color:#fff;padding:2px 7px;border-radius:8px;font-weight:900;z-index:3;text-align:center}
+.rev-tag{position:absolute;top:6px;left:6px;font-family:inherit;font-size:10px;line-height:1.2;color:#6c3fb5;background:rgba(108,63,181,.12);border:1.5px solid #6c3fb5;padding:1px 6px;border-radius:8px;font-weight:900;letter-spacing:0;z-index:3}
+.new{right:6px;background:#c0392b}
+.cslot.spawn .flip{transition:none!important}
 
 /* 左右切換箭頭 */
 .nav-btn{position:absolute;top:49%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid rgba(212,168,74,.5);background:rgba(13,10,24,.75);color:var(--gold);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;opacity:0;pointer-events:none;transition:opacity .25s,transform .2s}
@@ -99,8 +105,17 @@ h2 span{font-size:12px;font-weight:400;opacity:.8}
 .ztabs{display:flex;gap:10px}.ztabs button{font:600 13px "Noto Serif TC",serif;padding:7px 18px;border-radius:18px;border:1px solid #5a4a7a;background:transparent;color:var(--mute);cursor:pointer}.ztabs button.act{border-color:var(--gold);color:var(--gold);background:rgba(212,168,74,.12)}.ztabs button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .zh{font-size:11px;color:var(--mute);letter-spacing:.15em}
 .sub .flav{color:var(--gold);opacity:.85;font-size:12px;letter-spacing:.12em}
+header{position:relative;max-width:520px;margin:0 auto;text-align:center;padding:18px 0 4px}
+#bgmBtn{position:absolute;top:18px;right:0;z-index:8;margin-top:0;font:600 12px "Noto Serif TC",serif;padding:6px 12px;border-radius:14px;border:1px solid rgba(212,168,74,.45);background:rgba(21,15,38,.85);color:var(--gold);cursor:pointer;transition:background .2s}
+#bgmBtn:hover{background:rgba(42,24,80,.95)}
+#bgmBtn.off{border-color:#5a4a7a;color:var(--mute)}
+@media (max-width:540px){
+  header{padding-left:12px;padding-right:12px}
+  #bgmBtn{top:18px;right:12px;padding:6px 10px;font-size:11px}
+  #stage{margin-left:12px;margin-right:12px}
+}
 </style></head><body><canvas id="bg"></canvas>
-<header><h1>塔羅召喚</h1><div class="sub" id="cnt"></div></header>
+<header><h1>塔羅召喚</h1><div class="sub" id="cnt"></div><button id="bgmBtn" type="button">♪ BGM：開啟</button></header>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="carousel">
@@ -145,7 +160,7 @@ const T=[
 ['XI','力量','Strength','#ff9b33','#f7e1b0','真正的力量，是溫柔的堅定。',S(32,40,110,20,100,80)+`<text x='32' y='14' text-anchor='middle' font-size='14' fill='#c0392b' ${N}>∞</text><ellipse cx='76' cy='88' rx='16' ry='6' fill='#e8a33d'/><circle cx='68' cy='66' r='13' fill='#e8a33d'/><circle cx='68' cy='66' r='7' fill='#f5c542'/><path d='M65 65h.1M71 65h.1' stroke-width='3'/>`,'roar'],
 ['XIV','節制','Temperance','#5fb7ff','#d6e8f5','兩杯之間，自有平衡的流動。',`<path d='M44 40Q26 20 24 6Q40 14 46 36M56 40Q74 20 76 6Q60 14 54 36'/>`+S(50,40,165,50,100,80)+`<circle cx='50' cy='28' r='9' stroke='#d4a017'/><path d='M26 48h12l-2 10h-8zM62 56h12l-2 10h-8z' fill='#d4a017'/><path d='M36 52Q50 36 66 58' stroke='#6aa5e8' stroke-width='2'/><path d='M8 92q10-6 20 0t20 0t20 0t20 0' stroke='#6aa5e8'/>`,'flow'],
 ['XV','惡魔','The Devil','#e0283c','#d9b8b8','鎖鏈，是你自己扣上的。',S(50,38,60,120,70,110)+`<path d='M43 24l-5-10M57 24l5-10M44 42L22 26L28 50M56 42L78 26L72 50'/><circle cx='26' cy='80' r='3.5' fill='#f6ecd2'/><path d='M26 84v8M26 88l-5 4M26 88l5 4'/><circle cx='74' cy='80' r='3.5' fill='#f6ecd2'/><path d='M74 84v8M74 88l-5 4M74 88l5 4'/><path d='M30 80Q40 72 46 64M70 80Q60 72 54 64' stroke-dasharray='2 3'/>`,'chain'],
-['XVI','高塔','The Tower','#ffe14a','#c9c4d8','崩塌之後，才有真實的地基。',`<path d='M38 96V36H62V96z' fill='#b9a690'/><path d='M34 36H66L62 26H38z' fill='#d4a017'/><rect x='46' y='52' width='8' height='8' fill='#ffb347' ${N}/><path d='M74 2L62 26L70 26L58 46' stroke='#e8a000' stroke-width='3'/><g transform='translate(22 40) rotate(30) scale(.5) translate(-22 -40)'>`+S(22,40,-60,-120,60,120)+`</g><g transform='translate(80 60) rotate(-40) scale(.5) translate(-80 -60)'>`+S(80,60,-60,-120,60,120)+`</g>`,'tower'],
+['XVI','高塔','The Tower','#ffe14a','#c9c4d8','崩塌之後，才有真實的地基。',`<path d='M38 96V36H62V96z' fill='#b9a690'/><path d='M34 36H66L62 26H38z' fill='#d4a017'/><rect x='46' y='52' width='8' height='8' fill='#ffb347' ${N}/><path d='M74 2L62 26L70 26L58 46' stroke='#e8a300' stroke-width='3'/><g transform='translate(22 40) rotate(30) scale(.5) translate(-22 -40)'>`+S(22,40,-60,-120,60,120)+`</g><g transform='translate(80 60) rotate(-40) scale(.5) translate(-80 -60)'>`+S(80,60,-60,-120,60,120)+`</g>`,'tower'],
 ['XX','審判','Judgement','#ffe9a8','#e8e4f7','號角響起，是時候回應自己了。',`<path d='M44 20Q30 8 24 24M56 20Q70 8 76 24'/><path d='M56 24L76 14L80 20L60 28z' fill='#d4a017'/><g transform='translate(50 22) scale(.5) translate(-50 -66)'>`+S(50,40,150,-45,100,80)+`</g>`+S(20,50,-120,-60,100,80)+S(50,50,-110,-70,100,80)+S(80,50,-120,-60,100,80)+`<path d='M8 96H92'/>`,'judge']
 ].map((a,i)=>({i,no:a[0]=='0'?0:[...a[0]].reduce((s,ch,j,ar)=>{const m={I:1,V:5,X:10},v=m[ch],nx=m[ar[j+1]]||0;return s+(v<nx?-v:v)},0),r:a[0],n:a[1],e:a[2],c:a[3],bg:a[4],d:a[5],f:a[7],s:`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${a[4]}" ${N}/><g fill="none" stroke="#2b2236" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${a[5+1]}</g></svg>`}));
 const RQ=['別把魯莽，當成無畏的勇氣。','工具齊全，卻忘了為何而開始。','過度沉默，只會讓心事發酵。','猶豫不決，本身就是一種拒絕。','失去了方向，跑得越快越迷惘。','執著於對錯，反而失了公平。','畫地自限的等待，只是在消耗。','不肯放手，就迎不來新的黎明。','抬頭看星，也別忘了腳下的路。','別在迷霧裡，自己嚇唬自己。','陽光暫時被遮蔽，但從未消失。','差最後一步，別在終點前停下。','給予過度，也是一種失衡。','權力握得太緊，只剩下孤獨。','盲從的信仰，不如自己的疑問。','躲進孤獨，不等於找到答案。','逆風之時，別怪輪子無情。','怒吼不是強大，自信才是。','過與不及，都會讓水溢出。','看見枷鎖的那一刻，就已鬆動。','拖延的崩塌，只是更晚的巨響。','不肯回頭看，就聽不見召喚。'];
@@ -177,10 +192,77 @@ const MOTIFS=[
 ];
 
 [0,1,2].forEach(i=>{
-  document.getElementById('bk'+i).innerHTML=`<div class="emblem-back">${MOTIFS[i]}</div>`.replace('<div class="emblem-back"><svg','<svg class="emblem-back"').replace('</svg></div>','</svg>');
+  document.getElementById('bk'+i).innerHTML=MOTIFS[i].replace(/^<svg\b/,'<svg class="emblem-back"');
   const db=document.querySelector(`.dot-btn[data-idx="${i}"]`);
   db.insertAdjacentHTML('afterbegin',MOTIFS[i]);
 });
+
+/* ===== 2首 BGM 輪流播放 & 召喚/切牌音效管理 ===== */
+const AUDIO_CFG={
+  bgm:[
+    './BGM/Heavenly Revelation.mp3',
+    './BGM/Moonlit Awakening.mp3'
+  ],
+  sfxSummon:'./召喚聲/Summoning Circle Activation.mp3',
+  sfxFlip:'./召喚聲/Magical Tarot Card Flip.mp3',
+  bgmVolume:0.35,
+  sfxVolume:0.85
+};
+
+const bgmTracks=AUDIO_CFG.bgm.map(src=>{
+  const a=new Audio(encodeURI(src));
+  a.preload='auto';
+  a.volume=AUDIO_CFG.bgmVolume;
+  return a;
+});
+const sfxSummonAudio=new Audio(encodeURI(AUDIO_CFG.sfxSummon));
+const sfxFlipAudio=new Audio(encodeURI(AUDIO_CFG.sfxFlip));
+sfxSummonAudio.preload='auto';
+sfxFlipAudio.preload='auto';
+sfxSummonAudio.volume=AUDIO_CFG.sfxVolume;
+sfxFlipAudio.volume=AUDIO_CFG.sfxVolume;
+
+let bgmIdx=0,bgmEnabled=true,bgmStarted=false;
+
+bgmTracks.forEach((track,i)=>{
+  track.addEventListener('ended',()=>{
+    bgmIdx=(i+1)%bgmTracks.length;
+    if(bgmEnabled)playCurrentBgm();
+  });
+});
+
+function playCurrentBgm(){
+  if(!bgmEnabled||!bgmTracks.length)return;
+  bgmTracks.forEach((t,i)=>{
+    if(i!==bgmIdx){t.pause();t.currentTime=0;}
+  });
+  bgmTracks[bgmIdx].play().then(()=>{bgmStarted=true;}).catch(()=>{});
+}
+
+function unlockAndStartBgm(){
+  if(!bgmEnabled)return;
+  if(!bgmStarted||bgmTracks[bgmIdx].paused)playCurrentBgm();
+}
+
+const bgmBtn=document.getElementById('bgmBtn');
+bgmBtn.onclick=()=>{
+  bgmEnabled=!bgmEnabled;
+  bgmBtn.textContent=bgmEnabled?'♪ BGM：開啟':'♪ BGM：靜音';
+  bgmBtn.classList.toggle('off',!bgmEnabled);
+  if(bgmEnabled)playCurrentBgm();
+  else bgmTracks.forEach(t=>t.pause());
+};
+
+function playOneShot(audioEl){
+  try{
+    audioEl.pause();
+    audioEl.currentTime=0;
+    audioEl.play().catch(()=>{});
+  }catch(e){}
+}
+
+const playSummonSfx=()=>playOneShot(sfxSummonAudio);
+const playFlipSfx=()=>playOneShot(sfxFlipAudio);
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let W,H,dpr;function rs(){dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
@@ -195,7 +277,6 @@ try{
 }catch(e){}
 function save(){try{localStorage.setItem('tz',JSON.stringify(own));localStorage.setItem('tzm',miss);localStorage.setItem('tzo',JSON.stringify(ord));localStorage.setItem('tzd',draws)}catch(e){}}
 
-// 判斷單張牌（不論正逆）是否已解鎖
 const hasCard=i=>!!(own[i]||own[i+'r']);
 const collectedCount=()=>T.filter(k=>hasCard(k.i)).length;
 
@@ -206,7 +287,7 @@ function showCard(i){
   const close=()=>{o.remove();removeEventListener('keydown',esc)},esc=e=>{if(e.key=='Escape')close()};
   addEventListener('keydown',esc);
   function draw(){
-    o.innerHTML=`<div class="zbox"><div class="zwrap" style="width:${210*s}px;height:${330*s}px;--zc:${k.c}"><div class="face front zf${r?' rev':''}" style="--cc:${k.c};transform:scale(${s})"><div class="f-wm">${m}</div><div class="f-top"><span class="f-crest">${m}</span><span class="rn">${k.r}${r?'　逆位':''}</span><span class="f-crest">${m}</span></div><div class="art">${k.s}</div><div class="nm">${k.n}</div><div class="en">${k.e}</div><div class="ds">${r?RQ[k.i]:k.d}</div></div></div><div class="ztabs">${up?`<button data-r="0" class="${r?'':'act'}">正位 ×${up}</button>`:''}${rv?`<button data-r="1" class="${r?'act':''}">逆位 ×${rv}</button>`:''}</div><div class="zh">點擊空白處或按 Esc 關閉</div></div>`;
+    o.innerHTML=`<div class="face front zf${r?' rev':''}" style="--cc:${k.c};transform:scale(${s})">${r?'<span class="rev-tag">逆 位</span>':''}<div class="f-wm">${m}</div><div class="f-top"><span class="f-crest">${m}</span><span class="rn">${k.r}</span><span class="f-crest">${m}</span></div><div class="art">${k.s}</div><div class="nm">${k.n}</div><div class="en">${k.e}</div><div class="ds">${r?RQ[k.i]:k.d}</div></div></div><div class="ztabs">${up?`<button data-r="0" class="${r?'':'act'}">正位 ×${up}</button>`:''}${rv?`<button data-r="1" class="${r?'act':''}">逆位 ×${rv}</button>`:''}</div><div class="zh">點擊空白處或按 Esc 關閉</div></div>`;
     o.querySelectorAll('.ztabs button').forEach(b=>b.onclick=e=>{e.stopPropagation();r=+b.dataset.r;draw()});
   }
   o.onclick=e=>{if(!e.target.closest('.zwrap,.ztabs'))close()};
@@ -232,12 +313,12 @@ function grid(){
   document.getElementById('rst').hidden=n<totCards;
   const cards=Object.values(own).reduce((a,b)=>a+b,0);
   const flav=n>=totCards?'命運之網已完整織成':n>=totCards-3?'只差最後幾縷絲線，便可織成完整的命運':n>=Math.ceil(totCards/2)?'三女神的絲線已漸漸交織成形':n>=1?'命運的絲線開始彼此纏繞':'三位女神正等待為你紡出第一縷絲線';
-  document.getElementById('cnt').innerHTML=`牌庫 ${n} / ${totCards}　累計召喚 ${draws} 次（共 ${cards} 張）<br><span class="flav">${flav}</span>`;
+  document.getElementById('cnt').innerHTML=`牌庫 ${n} / ${totCards} 累計召喚 ${draws} 次（共 ${cards} 張）<br><span class="flav">${flav}</span>`;
 }
 grid();
 
 const R=Math.random,rr=(a,b)=>a+R()*(b-a);
-let P=[],cur=null,run=false,ac=null,rev=false;
+let P=[],cur=null,run=false,rev=false;
 let hand=[],activeIdx=0,fxStart=0,hasHand=false;
 
 function add(o){P.push(Object.assign({life:1,x:W/2,y:H/2,vx:0,vy:0,r:3,a:0,va:0},o))}
@@ -297,10 +378,6 @@ wreath(t,c){const n=Math.min(90,Math.floor((rev?t:t%3)*70));if(n<(P.n||0))P.n=0;
 step(p=>{ctx.save();const rd=p.rad;ctx.translate(W/2+Math.cos(p.a)*rd,H/2+Math.sin(p.a)*rd);ctx.rotate(p.a+2.17);ctx.fillStyle=`hsl(${p.h},70%,60%)`;ctx.globalAlpha=Math.min(1,p.life*3);ctx.beginPath();ctx.ellipse(0,0,10,4,0,0,7);ctx.fill();ctx.restore()})}
 };
 
-function sfx(k,ph){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
-if(ph==0){o.type='sine';o.frequency.setValueAtTime(110,n);o.frequency.exponentialRampToValueAtTime(800,n+0.8);g.gain.setValueAtTime(.001,n);g.gain.linearRampToValueAtTime(.12,n+0.7);g.gain.linearRampToValueAtTime(0,n+0.85);o.start(n);o.stop(n+0.9)}
-else{o.type=['sawtooth','square','triangle','sine'][k.i%4];const f=196*Math.pow(2,k.i/12);o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*2,n+.35);g.gain.setValueAtTime(.16,n);g.gain.exponentialRampToValueAtTime(.001,n+1.3);o.start(n);o.stop(n+1.4)}}catch(e){}}
-
 const btn=document.getElementById('go'),st=document.getElementById('stage');
 const dotsEl=document.getElementById('dots'),hintEl=document.getElementById('hint');
 const prevBtn=document.getElementById('prev'),nextBtn=document.getElementById('next');
@@ -320,7 +397,7 @@ c.save();c.rotate(t*.25);for(let i=0;i<12;i++){const a=i*Math.PI/6+.26,aa=a+t*.2
 c.save();c.rotate(t*.1);c.lineWidth=1.2;[0,1].forEach(o=>{c.beginPath();for(let i=0;i<3;i++){const a=o*Math.PI/3+i*Math.PI*2/3-1.57;c.lineTo(Math.cos(a)*R*.72,Math.sin(a)*R*.72)}c.closePath();c.stroke()});c.rotate(-t*.22);c.beginPath();for(let i=0;i<=8;i++){const a=i*3*Math.PI/4-1.57;c.lineTo(Math.cos(a)*R*.46,Math.sin(a)*R*.46)}c.stroke();c.restore();
 c.lineWidth=.8;for(let i=0;i<6;i++){const a=i*Math.PI/3;c.beginPath();c.arc(Math.cos(a)*R*.16,Math.sin(a)*R*.16,R*.16,0,7);c.stroke()}ring(R*.16,.8);
 c.save();c.rotate(t*.05);for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.beginPath();c.moveTo(R*.5,0);c.lineTo(R*.74,0);c.stroke()}c.restore();
-c.fillStyle='#fff';for(let i=0;i<3;i++){const a=t*.8+i*2.09;c.beginPath();c.arc(Math.cos(a)*R*.74,Math.sin(a)*R*.74,3,0,7);c.fill()}c.restore()}
+c.fillStyle='#fff';for(let i=0;i<3;i++){const a=t*.8+i*2.09;c.beginPath();ctx.arc(Math.cos(a)*R*.74,Math.sin(a)*R*.74,3,0,7);c.fill()}c.restore()}
 
 function burst(u){if(u>1.1)return;const k=u/1.1,r=30+(rev?1-k:k)*Math.max(W,H)*.75;ctx.save();ctx.translate(W/2,H/2);ctx.globalAlpha=rev?.3+.7*k:1-k;ctx.strokeStyle=cur.c;ctx.fillStyle='#fff';ctx.shadowColor=cur.c;ctx.shadowBlur=12;ctx.lineWidth=2;
 for(let i=0;i<24;i++){const a=i*Math.PI/12+u;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke()}
@@ -362,7 +439,7 @@ function selectCard(idx,playEffect=true){
   if(playEffect){
     P=[];
     fxStart=performance.now();
-    sfx(cur,1);
+    playFlipSfx();
     ctx.fillStyle=cur.c;
     ctx.globalAlpha=.32;
     ctx.fillRect(0,0,W,H);
@@ -385,7 +462,6 @@ function loop(ts){
     if(phase==0){
       phase=1;
       st.style.transform='';
-      sfx(cur,1);
       ctx.fillStyle=cur.c;
       ctx.globalAlpha=.5;
       ctx.fillRect(0,0,W,H);
@@ -435,6 +511,7 @@ function startIdle(){
 
 btn.onclick=()=>{
   if(run)return;
+  unlockAndStartBgm();
   cancelAnimationFrame(iraf);
   run=true;btn.disabled=true;hasHand=false;
   dotsEl.classList.remove('on');hintEl.classList.remove('on');
@@ -442,10 +519,8 @@ btn.onclick=()=>{
   slots.forEach(s=>{s.className='cslot spawn'});
   P=[];shown=0;phase=0;ctx.clearRect(0,0,W,H);
 
-  // 一次抽取 3 張不重複（牌種＋正逆位）組合
   const all=[];T.forEach(k=>{all.push([k,0],[k,1])});
   const picked=[],usedKeys=new Set();
-  // 未收錄的卡片（以牌種計算，不再區分正逆位）
   const uncollected=all.filter(e=>!hasCard(e[0].i));
   const needGuarantee=(miss>=1 && uncollected.length>0);
 
@@ -459,7 +534,6 @@ btn.onclick=()=>{
     const pk=pool[Math.floor(R()*pool.length)];
     const key=pk[0].i+(pk[1]?'r':'');
     usedKeys.add(key);
-    // 只要該牌種尚未收錄（不論正逆）即視為 NEW
     const isNew=!hasCard(pk[0].i) && !picked.some(x=>x.card.i===pk[0].i);
     picked.push({card:pk[0],rev:!!pk[1],key,isNew,flipped:false});
   }
@@ -474,9 +548,10 @@ btn.onclick=()=>{
     const fr=document.getElementById('fr'+idx);
     fr.className='face front'+(item.rev?' rev':'');
     fr.style.setProperty('--cc',item.card.c);
-    fr.innerHTML=(item.isNew?'<span class="new">NEW</span>':'')+
+        fr.innerHTML=(item.rev?'<span class="rev-tag">逆位</span>':'')+
+      (item.isNew?'<span class="new">NEW</span>':'')+
       `<div class="f-wm">${MOTIFS[idx]}</div>`+
-      `<div class="f-top"><span class="f-crest">${MOTIFS[idx]}</span><span class="rn">${item.card.r}${item.rev?'　逆位':''}</span><span class="f-crest">${MOTIFS[idx]}</span></div>`+
+      `<div class="f-top"><span class="f-crest">${MOTIFS[idx]}</span><span class="rn">${item.card.r}</span><span class="f-crest">${MOTIFS[idx]}</span></div>`+
       `<div class="art">${item.card.s}</div>`+
       `<div class="nm">${item.card.n}</div>`+
       `<div class="en">${item.card.e}</div>`+
@@ -491,7 +566,8 @@ btn.onclick=()=>{
   hasHand=true;
 
   setTimeout(grid,1800);
-  sfx(cur,0);done=0;cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
+  playSummonSfx();
+  done=0;cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(loop);
 };
 
 slots.forEach((el,i)=>{
@@ -548,7 +624,6 @@ addEventListener('resize',()=>{bgInit();if(RM)bgDraw(0)});bgInit();if(RM)bgDraw(
 function showSum(){
   const ks=Object.keys(own),tot=ks.reduce((a,k)=>a+own[k],0);
   const up=ks.filter(k=>!k.endsWith('r')).reduce((a,k)=>a+own[k],0),rv=tot-up;
-  // 合併每張牌（正＋逆）的總獲得次數
   const cardTotals=T.map(k=>({card:k,cnt:(own[k.i]||0)+(own[k.i+'r']||0)}));
   const mx=Math.max(...cardTotals.map(x=>x.cnt)),mn=Math.min(...cardTotals.map(x=>x.cnt));
   const tops=cardTotals.filter(x=>x.cnt===mx),low=cardTotals.filter(x=>x.cnt===mn).length;
@@ -556,7 +631,7 @@ function showSum(){
   const last=ord.length?ord[ord.length-1]:null;
   const nm=k=>T[parseInt(k)].n+(k.endsWith('r')?'（逆位）':'（正位）');
 
-  let h=`<h3>圖鑑完成</h3><div class="ti">${ti}</div><div class="row"><span>三女神召喚次數</span><b>${draws} 次（共 ${tot} 張）</b></div><div class="row"><span>平均每次獲得新牌</span><b>${(T.length/Math.max(1,draws)).toFixed(2)} 張</b></div><div class="row"><span>正位 / 逆位</span><b>${up} / ${rv}</b></div><div class="row"><span>最常抽到</span><b>${tops.slice(0,3).map(x=>x.card.n).join('、')}${tops.length>3?' 等':''}　×${mx}</b></div><div class="row"><span>只抽到 ${mn} 次的牌</span><b>${low} 張</b></div>`;
+  let h=`<h3>圖鑑完成</h3><div class="ti">${ti}</div><div class="row"><span>三女神召喚次數</span><b>${draws} 次（共 ${tot} 張）</b></div><div class="row"><span>平均每次獲得新牌</span><b>${(T.length/Math.max(1,draws)).toFixed(2)} 張</b></div><div class="row"><span>正位 / 逆位</span><b>${up} / ${rv}</b></div><div class="row"><span>最常抽到</span><b>${tops.slice(0,3).map(x=>x.card.n).join('、')}${tops.length>3?' 等':''} ×${mx}</b></div><div class="row"><span>只抽到 ${mn} 次的牌</span><b>${low} 張</b></div>`;
   if(last)h+=`<div class="row"><span>最後補齊</span><b>${nm(last[0])}（第 ${last[1]} 次召喚）</b></div>`;
   h+=`<p>${rv>up?'逆位比正位更常找上你，你似乎和顛倒的世界特別有緣。':rv<up?'正位佔了多數，命運大多以平順的樣貌向你走來。':'正位與逆位勢均力敵，你走的是一條平衡的路。'}${draws<=14?'三女神很快便為你織就了完整的命運圖譜。':'你經歷了較多次召喚才集齊整副牌，每一次重逢，都是命運的再次提醒。'}確認重置後，所有紀錄會清空，重新開始新的旅程。</p><div class="bt"><button id="sk">先保留</button><button id="sc" class="warn">確認重置圖鑑</button></div>`;
   const o=document.createElement('div');o.id='sum';o.innerHTML=`<div class="sp">${h}</div>`;document.body.appendChild(o);
@@ -564,3 +639,4 @@ function showSum(){
 }
 const rst=document.getElementById('rst');rst.onclick=showSum;startIdle();
 </script></body></html>
+```[cite: 1, 2, 3]
