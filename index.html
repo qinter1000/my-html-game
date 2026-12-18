@@ -2,19 +2,34 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>塔羅召喚・命運三女神</title>
+<meta name="description" content="召喚命運三女神，集齊 22 張大阿爾克那塔羅牌（正位與逆位）。進度只存在你自己的瀏覽器裡。">
+<meta name="theme-color" content="#0d0a18">
+<meta property="og:type" content="website">
+<meta property="og:title" content="塔羅召喚・命運三女神">
+<meta property="og:description" content="召喚命運三女神，集齊 22 張大阿爾克那塔羅牌。">
+<meta name="twitter:card" content="summary">
+<!-- 想讓 LINE / Facebook 顯示縮圖：加上下面這行，並換成你自己的圖片完整網址（建議 1200×630）
+<meta property="og:image" content="https://你的帳號.github.io/repo名稱/cover.png"> -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%AE%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0d0a18;--fg:#efe6d0;--mute:#9a92ad;--gold:#d4a84a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:#0d0a18}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Serif TC","Songti TC",serif;min-height:100vh;overflow-x:hidden;-webkit-user-select:none;user-select:none}
-header{text-align:center;padding:18px 0 4px}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Serif TC","Songti TC",serif;min-height:100vh;min-height:100dvh;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+header{position:relative;max-width:520px;margin:0 auto;text-align:center;padding:18px 0 4px}
 h1{font-size:22px;margin:0;letter-spacing:.35em;font-weight:900;color:var(--gold)}
 .sub{color:var(--mute);font-size:13px;margin-top:4px}
-#bgmBtn{margin-top:6px;font:600 12px "Noto Serif TC",serif;padding:4px 12px;border-radius:14px;border:1px solid rgba(212,168,74,.45);background:rgba(21,15,38,.7);color:var(--gold);cursor:pointer;transition:background .2s}
-#bgmBtn:hover{background:rgba(42,24,80,.9)}
+.sub .flav{color:var(--gold);opacity:.85;font-size:12px;letter-spacing:.12em}
+#bgmBtn{position:absolute;top:18px;right:0;z-index:8;margin-top:0;font:600 12px "Noto Serif TC",serif;padding:5px 10px;border-radius:14px;border:1px solid rgba(212,168,74,.45);background:rgba(21,15,38,.85);color:var(--gold);cursor:pointer;white-space:nowrap;transition:background .2s}
+#bgmBtn:hover{background:rgba(42,24,80,.95)}
 #bgmBtn.off{border-color:#5a4a7a;color:var(--mute)}
-#stage{position:relative;height:min(64vh,540px);margin:8px auto 0;max-width:520px;border-radius:14px;overflow:hidden;border:1px solid #3a2c5a;background:radial-gradient(circle at 50% 40%,#2a1850,#0d0a18 75%);touch-action:pan-y}
+@media (max-width:540px){
+  header{padding-left:12px;padding-right:12px}
+  #bgmBtn{top:18px;right:12px;padding:5px 9px;font-size:11px}
+  #stage{margin-left:12px;margin-right:12px}
+}
+#stage{position:relative;height:min(64vh,540px);height:min(64dvh,540px);margin:8px auto 0;max-width:520px;border-radius:14px;overflow:hidden;border:1px solid #3a2c5a;background:radial-gradient(circle at 50% 40%,#2a1850,#0d0a18 75%);touch-action:pan-y}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
 /* 卡片輪移舞台 */
@@ -26,6 +41,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cslot.pos-hide-l{transform:translateX(-320px) scale(.5);opacity:0;z-index:1;pointer-events:none}
 .cslot.pos-hide-r{transform:translateX(320px) scale(.5);opacity:0;z-index:1;pointer-events:none}
 .cslot.spawn{transform:translateX(0) scale(.4)!important;opacity:0!important}
+.cslot.spawn .flip{transition:none!important}
 
 .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.3,.2,.2,1)}
 .cslot.show .flip{transform:rotateY(180deg)}
@@ -49,10 +65,8 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .nm{font-size:20px;font-weight:900;letter-spacing:.25em;position:relative;z-index:1}
 .en{font-size:10px;letter-spacing:.15em;color:#6b5a3a;position:relative;z-index:1}
 .ds{font-size:11px;line-height:1.5;margin-top:5px;text-align:center;position:relative;z-index:1}
-.rev-tag,.new{position:absolute;top:6px;font-size:10px;line-height:1.2;color:#fff;padding:2px 7px;border-radius:8px;font-weight:900;z-index:3;text-align:center}
-.rev-tag{position:absolute;top:6px;left:6px;font-family:inherit;font-size:10px;line-height:1.2;color:#6c3fb5;background:rgba(108,63,181,.12);border:1.5px solid #6c3fb5;padding:1px 6px;border-radius:8px;font-weight:900;letter-spacing:0;z-index:3}
-.new{right:6px;background:#c0392b}
-.cslot.spawn .flip{transition:none!important}
+.rev-tag{position:absolute;top:6px;left:6px;font-family:inherit;font-size:10px;line-height:1.2;color:#fff;background:#6c3fb5;padding:2px 6px;border-radius:8px;font-weight:900;letter-spacing:0;z-index:3}
+.new{position:absolute;top:6px;right:6px;font-size:10px;line-height:1.2;background:#c0392b;color:#fff;padding:2px 6px;border-radius:8px;font-weight:900;z-index:3}
 
 /* 左右切換箭頭 */
 .nav-btn{position:absolute;top:49%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid rgba(212,168,74,.5);background:rgba(13,10,24,.75);color:var(--gold);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;opacity:0;pointer-events:none;transition:opacity .25s,transform .2s}
@@ -104,18 +118,12 @@ h2 span{font-size:12px;font-weight:400;opacity:.8}
 .zf{position:absolute!important;inset:auto!important;left:0;top:0;width:210px;height:330px;transform-origin:0 0}
 .ztabs{display:flex;gap:10px}.ztabs button{font:600 13px "Noto Serif TC",serif;padding:7px 18px;border-radius:18px;border:1px solid #5a4a7a;background:transparent;color:var(--mute);cursor:pointer}.ztabs button.act{border-color:var(--gold);color:var(--gold);background:rgba(212,168,74,.12)}.ztabs button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .zh{font-size:11px;color:var(--mute);letter-spacing:.15em}
-.sub .flav{color:var(--gold);opacity:.85;font-size:12px;letter-spacing:.12em}
-header{position:relative;max-width:520px;margin:0 auto;text-align:center;padding:18px 0 4px}
-#bgmBtn{position:absolute;top:18px;right:0;z-index:8;margin-top:0;font:600 12px "Noto Serif TC",serif;padding:6px 12px;border-radius:14px;border:1px solid rgba(212,168,74,.45);background:rgba(21,15,38,.85);color:var(--gold);cursor:pointer;transition:background .2s}
-#bgmBtn:hover{background:rgba(42,24,80,.95)}
-#bgmBtn.off{border-color:#5a4a7a;color:var(--mute)}
-@media (max-width:540px){
-  header{padding-left:12px;padding-right:12px}
-  #bgmBtn{top:18px;right:12px;padding:6px 10px;font-size:11px}
-  #stage{margin-left:12px;margin-right:12px}
-}
+#rst2{display:block;margin:0 auto 48px;font:600 12px "Noto Serif TC",serif;letter-spacing:.2em;padding:7px 20px;border-radius:18px;border:1px solid #3a2c5a;background:transparent;color:var(--mute);cursor:pointer}
+#rst2:hover{border-color:#5a4a7a}
+#rst2:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#rst2[hidden]{display:none}
 </style></head><body><canvas id="bg"></canvas>
-<header><h1>塔羅召喚</h1><div class="sub" id="cnt"></div><button id="bgmBtn" type="button">♪ BGM：開啟</button></header>
+<header><h1>塔羅召喚</h1><div class="sub" id="cnt"></div><button id="bgmBtn" type="button" aria-pressed="true">♪ BGM 開</button></header>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="carousel">
@@ -133,7 +141,7 @@ header{position:relative;max-width:520px;margin:0 auto;text-align:center;padding
   <div id="hint">左右滑動或點擊兩側卡片切換</div>
 </div>
 <button id="go">三女神召喚</button>
-<h2>牌庫<span>正逆位合併收錄</span></h2><div id="grid"></div><button id="rst" hidden>圖鑑完成・查看總結</button>
+<h2>牌庫<span>正逆位合併收錄</span></h2><div id="grid"></div><button id="rst" hidden>圖鑑完成・查看總結</button><button id="rst2" type="button" hidden>重新開始</button>
 <script>
 const ln=(a,b,c,d)=>`<path d="M${a} ${b}L${c} ${d}"/>`;
 const lm=(x,y,l,a)=>ln(x,y,+(x+l*Math.cos(a*Math.PI/180)).toFixed(1),+(y+l*Math.sin(a*Math.PI/180)).toFixed(1));
@@ -209,34 +217,116 @@ const AUDIO_CFG={
   sfxVolume:0.85
 };
 
-const bgmTracks=AUDIO_CFG.bgm.map(src=>{
+function makeAudio(src,preload){
   const a=new Audio(encodeURI(src));
-  a.preload='auto';
-  a.volume=AUDIO_CFG.bgmVolume;
+  a.preload=preload;
+  a.addEventListener('error',()=>console.warn('[audio] 無法載入：'+src+'（請檢查檔名、大小寫與資料夾位置）'));
   return a;
-});
-const sfxSummonAudio=new Audio(encodeURI(AUDIO_CFG.sfxSummon));
-const sfxFlipAudio=new Audio(encodeURI(AUDIO_CFG.sfxFlip));
-sfxSummonAudio.preload='auto';
-sfxFlipAudio.preload='auto';
-sfxSummonAudio.volume=AUDIO_CFG.sfxVolume;
-sfxFlipAudio.volume=AUDIO_CFG.sfxVolume;
+}
+/* 第 1 首只先抓檔頭，第 2 首等第 1 首快播完再載入；音效檔小，直接預載 */
+const bgmTracks=AUDIO_CFG.bgm.map((src,i)=>makeAudio(src,i===0?'metadata':'none'));
+const sfxSummonAudio=makeAudio(AUDIO_CFG.sfxSummon,'auto');
+const sfxFlipAudio=makeAudio(AUDIO_CFG.sfxFlip,'auto');
+bgmTracks.forEach(t=>{t.volume=AUDIO_CFG.bgmVolume});
+sfxSummonAudio.volume=sfxFlipAudio.volume=AUDIO_CFG.sfxVolume;
 
-let bgmIdx=0,bgmEnabled=true,bgmStarted=false;
+/* iOS Safari 會忽略 audio.volume，所以改走 Web Audio 的 GainNode 控制音量。
+   用 file:// 直接開檔時瀏覽器會擋 Web Audio 取樣，因此只在 http(s) 啟用，其餘退回 audio.volume。 */
+const AC=window.AudioContext||window.webkitAudioContext;
+let waOK=!!AC&&/^https?:$/.test(location.protocol);
+let actx=null,bgmGain=null,sfxGain=null,bgmLevel=AUDIO_CFG.bgmVolume;
+
+function ensureAudio(){            /* 必須在使用者點擊/觸碰當下呼叫 */
+  if(!waOK)return;
+  try{
+    if(!actx){
+      actx=new AC();
+      bgmGain=actx.createGain();sfxGain=actx.createGain();
+      bgmGain.gain.value=bgmLevel;sfxGain.gain.value=AUDIO_CFG.sfxVolume;
+      bgmGain.connect(actx.destination);sfxGain.connect(actx.destination);
+      const wire=(a,g,fallbackVol)=>{
+        try{actx.createMediaElementSource(a).connect(g);a.volume=1}
+        catch(e){a.volume=fallbackVol}
+      };
+      bgmTracks.forEach(a=>wire(a,bgmGain,bgmLevel));
+      wire(sfxSummonAudio,sfxGain,AUDIO_CFG.sfxVolume);
+      wire(sfxFlipAudio,sfxGain,AUDIO_CFG.sfxVolume);
+    }
+    if(actx.state!=='running')actx.resume().catch(()=>{});
+  }catch(e){
+    console.warn('[audio] Web Audio 初始化失敗，改用一般音量控制',e);
+    waOK=false;actx=null;bgmGain=null;sfxGain=null;
+  }
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&actx&&actx.state!=='running')actx.resume().catch(()=>{});
+});
+
+function setBgmLevel(v){
+  bgmLevel=v;
+  if(bgmGain)bgmGain.gain.value=v;
+  else bgmTracks.forEach(t=>{t.volume=v});
+}
+
+let duckTimer = null, volRaf = null;
+function isAnySfxPlaying(){
+  return (!sfxSummonAudio.paused && !sfxSummonAudio.ended) || (!sfxFlipAudio.paused && !sfxFlipAudio.ended);
+}
+function syncBgmVolume(durationMs = 250){
+  const targetVol = isAnySfxPlaying() ? Math.min(AUDIO_CFG.bgmVolume, 0.1) : AUDIO_CFG.bgmVolume;
+  cancelAnimationFrame(volRaf);
+  const startVol = bgmLevel;
+  const tStart = performance.now();
+  function stepVol(now){
+    const k = Math.min(1, (now - tStart) / Math.max(1, durationMs));
+    const ease = k * k * (3 - 2 * k);
+    setBgmLevel(Math.max(0, Math.min(1, startVol + (targetVol - startVol) * ease)));
+    if(k < 1) volRaf = requestAnimationFrame(stepVol);
+  }
+  volRaf = requestAnimationFrame(stepVol);
+}
+function attachSfxDucking(audioEl){
+  const checkRestore = () => { clearTimeout(duckTimer); syncBgmVolume(320); };
+  audioEl.addEventListener('play', () => {
+    clearTimeout(duckTimer);
+    syncBgmVolume(180);
+    if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+      duckTimer = setTimeout(checkRestore, audioEl.duration * 1000 + 150);
+    }
+  });
+  ['ended','pause','error'].forEach(ev => audioEl.addEventListener(ev, checkRestore));
+}
+attachSfxDucking(sfxSummonAudio);
+attachSfxDucking(sfxFlipAudio);
+
+let bgmIdx=0,bgmEnabled=true,soundEnabled=true,bgmStarted=false;
 
 bgmTracks.forEach((track,i)=>{
   track.addEventListener('ended',()=>{
     bgmIdx=(i+1)%bgmTracks.length;
     if(bgmEnabled)playCurrentBgm();
   });
+  /* 快播完時才開始下載下一首 */
+  track.addEventListener('timeupdate',()=>{
+    const nx=bgmTracks[(i+1)%bgmTracks.length];
+    if(nx!==track&&nx.preload==='none'&&track.duration>0&&track.duration-track.currentTime<30){
+      nx.preload='auto';nx.load();
+    }
+  });
 });
 
-function playCurrentBgm(){
-  if(!bgmEnabled||!bgmTracks.length)return;
-  bgmTracks.forEach((t,i)=>{
-    if(i!==bgmIdx){t.pause();t.currentTime=0;}
+function playCurrentBgm() {
+  if (!bgmEnabled || !bgmTracks.length) return;
+  bgmTracks.forEach((t, i) => {
+    if (i !== bgmIdx) {
+      t.pause();
+      t.currentTime = 0;
+    }
   });
-  bgmTracks[bgmIdx].play().then(()=>{bgmStarted=true;}).catch(()=>{});
+  syncBgmVolume(80);
+  bgmTracks[bgmIdx].play().then(() => { bgmStarted = true; }).catch(e => {
+    if(e && e.name!=='NotAllowedError' && e.name!=='AbortError') console.warn('[audio] BGM 播放失敗',e);
+  });
 }
 
 function unlockAndStartBgm(){
@@ -245,19 +335,37 @@ function unlockAndStartBgm(){
 }
 
 const bgmBtn=document.getElementById('bgmBtn');
-bgmBtn.onclick=()=>{
-  bgmEnabled=!bgmEnabled;
-  bgmBtn.textContent=bgmEnabled?'♪ BGM：開啟':'♪ BGM：靜音';
+function renderBgmBtn(){
+  bgmBtn.textContent=bgmEnabled?'♪ BGM 開':'♪ BGM 關';
   bgmBtn.classList.toggle('off',!bgmEnabled);
+  bgmBtn.setAttribute('aria-pressed',String(bgmEnabled));
+}
+bgmBtn.onclick=()=>{
+  ensureAudio();
+  if(bgmEnabled&&!bgmStarted){playCurrentBgm();return}
+  bgmEnabled=!bgmEnabled;
+  soundEnabled=bgmEnabled;
+  renderBgmBtn();
+  if(!soundEnabled){
+    [sfxSummonAudio,sfxFlipAudio].forEach(a=>{a.pause();a.currentTime=0;});
+    clearTimeout(duckTimer);
+    cancelAnimationFrame(volRaf);
+    setBgmLevel(AUDIO_CFG.bgmVolume);
+  }
   if(bgmEnabled)playCurrentBgm();
   else bgmTracks.forEach(t=>t.pause());
 };
+renderBgmBtn();
 
 function playOneShot(audioEl){
+  if(!soundEnabled)return;
   try{
+    ensureAudio();
     audioEl.pause();
     audioEl.currentTime=0;
-    audioEl.play().catch(()=>{});
+    audioEl.play().catch(e=>{
+      if(e && e.name!=='NotAllowedError' && e.name!=='AbortError') console.warn('[audio] 音效播放失敗',e);
+    });
   }catch(e){}
 }
 
@@ -268,14 +376,33 @@ const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let W,H,dpr;function rs(){dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',rs);rs();
 
+/* localStorage 以「網域」為單位，同帳號的 github.io 專案會共用，所以 key 加專屬前綴 */
+const SAVE_KEY='tarot3:v1';
 let own={},miss=0,ord=[],draws=0;
-try{
-  own=JSON.parse(localStorage.getItem('tz')||'{}');
-  miss=+localStorage.getItem('tzm')||0;
-  ord=JSON.parse(localStorage.getItem('tzo')||'[]');
-  draws=+localStorage.getItem('tzd')||Math.ceil(Object.values(own).reduce((a,b)=>a+b,0)/3);
-}catch(e){}
-function save(){try{localStorage.setItem('tz',JSON.stringify(own));localStorage.setItem('tzm',miss);localStorage.setItem('tzo',JSON.stringify(ord));localStorage.setItem('tzd',draws)}catch(e){}}
+(function loadSave(){
+  const num=v=>Number.isFinite(+v)&&+v>0?Math.floor(+v):0;
+  const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(raw){
+      const d=JSON.parse(raw)||{};
+      if(isObj(d.own))own=d.own;
+      miss=num(d.miss);
+      if(Array.isArray(d.ord))ord=d.ord;
+      draws=num(d.draws);
+    }else{
+      /* 舊版 key（tz / tzm / tzo / tzd）的進度搬到新格式，下次存檔時寫入 */
+      const o=JSON.parse(localStorage.getItem('tz')||'{}');
+      if(isObj(o))own=o;
+      miss=num(localStorage.getItem('tzm'));
+      const od=JSON.parse(localStorage.getItem('tzo')||'[]');
+      if(Array.isArray(od))ord=od;
+      draws=num(localStorage.getItem('tzd'));
+    }
+    if(!draws)draws=Math.ceil(Object.values(own).reduce((a,b)=>a+(+b||0),0)/3);
+  }catch(e){own={};miss=0;ord=[];draws=0}
+})();
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({own,miss,ord,draws}))}catch(e){}}
 
 const hasCard=i=>!!(own[i]||own[i+'r']);
 const collectedCount=()=>T.filter(k=>hasCard(k.i)).length;
@@ -287,7 +414,7 @@ function showCard(i){
   const close=()=>{o.remove();removeEventListener('keydown',esc)},esc=e=>{if(e.key=='Escape')close()};
   addEventListener('keydown',esc);
   function draw(){
-    o.innerHTML=`<div class="face front zf${r?' rev':''}" style="--cc:${k.c};transform:scale(${s})">${r?'<span class="rev-tag">逆 位</span>':''}<div class="f-wm">${m}</div><div class="f-top"><span class="f-crest">${m}</span><span class="rn">${k.r}</span><span class="f-crest">${m}</span></div><div class="art">${k.s}</div><div class="nm">${k.n}</div><div class="en">${k.e}</div><div class="ds">${r?RQ[k.i]:k.d}</div></div></div><div class="ztabs">${up?`<button data-r="0" class="${r?'':'act'}">正位 ×${up}</button>`:''}${rv?`<button data-r="1" class="${r?'act':''}">逆位 ×${rv}</button>`:''}</div><div class="zh">點擊空白處或按 Esc 關閉</div></div>`;
+    o.innerHTML=`<div class="zbox"><div class="zwrap" style="width:${210*s}px;height:${330*s}px;--zc:${k.c}"><div class="face front zf${r?' rev':''}" style="--cc:${k.c};transform:scale(${s})">${r?'<span class="rev-tag">逆位</span>':''}<div class="f-wm">${m}</div><div class="f-top"><span class="f-crest">${m}</span><span class="rn">${k.r}</span><span class="f-crest">${m}</span></div><div class="art">${k.s}</div><div class="nm">${k.n}</div><div class="en">${k.e}</div><div class="ds">${r?RQ[k.i]:k.d}</div></div></div><div class="ztabs">${up?`<button data-r="0" class="${r?'':'act'}">正位 ×${up}</button>`:''}${rv?`<button data-r="1" class="${r?'act':''}">逆位 ×${rv}</button>`:''}</div><div class="zh">點擊空白處或按 Esc 關閉</div></div>`;
     o.querySelectorAll('.ztabs button').forEach(b=>b.onclick=e=>{e.stopPropagation();r=+b.dataset.r;draw()});
   }
   o.onclick=e=>{if(!e.target.closest('.zwrap,.ztabs'))close()};
@@ -311,6 +438,7 @@ function grid(){
   });
   const n=collectedCount(),totCards=T.length;
   document.getElementById('rst').hidden=n<totCards;
+  document.getElementById('rst2').hidden=(n>=totCards||(draws===0&&n===0));
   const cards=Object.values(own).reduce((a,b)=>a+b,0);
   const flav=n>=totCards?'命運之網已完整織成':n>=totCards-3?'只差最後幾縷絲線，便可織成完整的命運':n>=Math.ceil(totCards/2)?'三女神的絲線已漸漸交織成形':n>=1?'命運的絲線開始彼此纏繞':'三位女神正等待為你紡出第一縷絲線';
   document.getElementById('cnt').innerHTML=`牌庫 ${n} / ${totCards} 累計召喚 ${draws} 次（共 ${cards} 張）<br><span class="flav">${flav}</span>`;
@@ -511,6 +639,7 @@ function startIdle(){
 
 btn.onclick=()=>{
   if(run)return;
+  ensureAudio();
   unlockAndStartBgm();
   cancelAnimationFrame(iraf);
   run=true;btn.disabled=true;hasHand=false;
@@ -548,7 +677,7 @@ btn.onclick=()=>{
     const fr=document.getElementById('fr'+idx);
     fr.className='face front'+(item.rev?' rev':'');
     fr.style.setProperty('--cc',item.card.c);
-        fr.innerHTML=(item.rev?'<span class="rev-tag">逆位</span>':'')+
+    fr.innerHTML=(item.rev?'<span class="rev-tag">逆位</span>':'')+
       (item.isNew?'<span class="new">NEW</span>':'')+
       `<div class="f-wm">${MOTIFS[idx]}</div>`+
       `<div class="f-top"><span class="f-crest">${MOTIFS[idx]}</span><span class="rn">${item.card.r}</span><span class="f-crest">${MOTIFS[idx]}</span></div>`+
@@ -613,13 +742,19 @@ function bgInit(){const d=devicePixelRatio||1;BW=innerWidth;BH=innerHeight;bg.wi
 [0,1].forEach(s=>{const x0=s?BW/2+290:0;for(let c=0;c<4;c++){let x=x0+r()*sw,y=BH*(c*.25+.04+r()*.1);const cl=[],n=5+Math.floor(r()*3);for(let i=0;i<n;i++){cl.push([Math.min(x0+sw-6,Math.max(x0+6,x)),y,1+r()*1.8]);x+=(r()-.5)*sw*.7;y+=20+r()*45}CL.push(cl)}
 if(sw>=130)RG.push({x:x0+sw/2,y:BH*(s?.7:.3),R:Math.min(sw*.42,130),d:s?-1:1})})}
 function bgDraw(ts){const t=ts/1000;bx.clearRect(0,0,BW,BH);
-CL.forEach(cl=>{bx.strokeStyle='rgba(212,168,74,.3)';bx.lineWidth=1;bx.beginPath();cl.forEach((p,i)=>i?bx.lineTo(p[0],p[1]):bx.moveTo(p[0],p[1]));bx.stroke();cl.forEach(p=>{const a=.5+.5*Math.sin(t*1.5+p[0]);bx.fillStyle=`rgba(255,240,200,${.35+.5*a})`;bx.beginPath();bx.arc(p[0],p[1],p[2],0,7);bx.fill()})});
+CL.forEach(cl=>{bx.strokeStyle='rgba(212,168,74,.3)';bx.lineWidth=1;bx.beginPath();cl.forEach((p,i)=>i?bx.lineTo(p[0],p[1]):bx.moveTo(p[0],p[1]));bx.stroke();cl.forEach(p=>{const a=.5+.5*Math.sin(t*1.5+p[0]);bx.fillStyle=`rgba(255,240,200,${.35+.5*a})`;bx.beginPath();ctx.arc(p[0],p[1],p[2],0,7);bx.fill()})});
 RG.forEach(g=>{bx.save();bx.translate(g.x,g.y);bx.strokeStyle='rgba(212,168,74,.35)';bx.fillStyle='rgba(212,168,74,.55)';bx.lineWidth=1;[1,.82,.6].forEach(k=>{bx.beginPath();bx.arc(0,0,g.R*k,0,7);bx.stroke()});
 bx.save();bx.rotate(t*.05*g.d);for(let i=0;i<72;i++){bx.rotate(Math.PI/36);bx.beginPath();bx.moveTo(g.R,0);bx.lineTo(g.R-(i%6?4:9),0);bx.stroke()}bx.restore();
 bx.font='16px serif';bx.textAlign='center';bx.textBaseline='middle';bx.save();bx.rotate(-t*.08*g.d);for(let i=0;i<12;i++){const a=i*Math.PI/6;bx.fillText(String.fromCharCode(0x2648+i,0xFE0E),Math.cos(a)*g.R*.91,Math.sin(a)*g.R*.91)}bx.restore();
 bx.rotate(t*.1*g.d);[0,1].forEach(o=>{bx.beginPath();for(let i=0;i<3;i++){const a=o*Math.PI/3+i*Math.PI*2/3-1.57;bx.lineTo(Math.cos(a)*g.R*.6,Math.sin(a)*g.R*.6)}bx.closePath();bx.stroke()});bx.beginPath();bx.arc(0,0,g.R*.12,0,7);bx.stroke();bx.beginPath();bx.arc(0,0,2.5,0,7);bx.fill();bx.restore()})}
-function bgLoop(ts){bgDraw(ts);requestAnimationFrame(bgLoop)}
-addEventListener('resize',()=>{bgInit();if(RM)bgDraw(0)});bgInit();if(RM)bgDraw(0);else requestAnimationFrame(bgLoop);
+let bgRaf=0;
+function bgLoop(ts){bgDraw(ts);bgRaf=requestAnimationFrame(bgLoop)}
+function bgStart(){
+  cancelAnimationFrame(bgRaf);bgRaf=0;bgInit();
+  if(!CL.length&&!RG.length)return;   /* 窄螢幕沒有裝飾可畫，不必每幀空轉 */
+  if(RM)bgDraw(0);else bgRaf=requestAnimationFrame(bgLoop);
+}
+addEventListener('resize',bgStart);bgStart();
 
 function showSum(){
   const ks=Object.keys(own),tot=ks.reduce((a,k)=>a+own[k],0);
@@ -635,8 +770,21 @@ function showSum(){
   if(last)h+=`<div class="row"><span>最後補齊</span><b>${nm(last[0])}（第 ${last[1]} 次召喚）</b></div>`;
   h+=`<p>${rv>up?'逆位比正位更常找上你，你似乎和顛倒的世界特別有緣。':rv<up?'正位佔了多數，命運大多以平順的樣貌向你走來。':'正位與逆位勢均力敵，你走的是一條平衡的路。'}${draws<=14?'三女神很快便為你織就了完整的命運圖譜。':'你經歷了較多次召喚才集齊整副牌，每一次重逢，都是命運的再次提醒。'}確認重置後，所有紀錄會清空，重新開始新的旅程。</p><div class="bt"><button id="sk">先保留</button><button id="sc" class="warn">確認重置圖鑑</button></div>`;
   const o=document.createElement('div');o.id='sum';o.innerHTML=`<div class="sp">${h}</div>`;document.body.appendChild(o);
-  o.onclick=e=>{if(e.target==o)o.remove()};o.querySelector('#sk').onclick=()=>o.remove();o.querySelector('#sc').onclick=()=>{own={};miss=0;ord=[];draws=0;save();grid();o.remove();P=[];startIdle()};
+  o.onclick=e=>{if(e.target==o)o.remove()};o.querySelector('#sk').onclick=()=>o.remove();o.querySelector('#sc').onclick=()=>{doReset();o.remove()};
 }
-const rst=document.getElementById('rst');rst.onclick=showSum;startIdle();
+function doReset(){own={};miss=0;ord=[];draws=0;save();grid();P=[];startIdle()}
+function showResetConfirm(){
+  if(document.getElementById('sum'))return;
+  const o=document.createElement('div');o.id='sum';
+  o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+  o.innerHTML=`<div class="sp"><h3>重新開始</h3><p>目前進度：牌庫 ${collectedCount()} / ${T.length}，累計召喚 ${draws} 次。<br>確認後所有紀錄會清空，無法復原。</p><div class="bt"><button id="rk">先保留</button><button id="rc" class="warn">確認重新開始</button></div></div>`;
+  document.body.appendChild(o);
+  o.onclick=e=>{if(e.target==o)o.remove()};
+  o.querySelector('#rk').onclick=()=>o.remove();
+  o.querySelector('#rc').onclick=()=>{doReset();o.remove()};
+  o.querySelector('#rk').focus();
+}
+const rst=document.getElementById('rst');rst.onclick=showSum;
+document.getElementById('rst2').onclick=showResetConfirm;
+startIdle();
 </script></body></html>
-```[cite: 1, 2, 3]
